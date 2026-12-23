@@ -217,10 +217,12 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet') && sheet
 const picker = (id, options, value) => `<div class="pick" data-pick="${id}" role="group">${options.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(value)}">${t}</button>`).join('')}</div>`;
 const onPick = (root, fn) => root.querySelectorAll('[data-pick]').forEach(p => p.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; p.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(p.dataset.pick, b.dataset.v); }));
 
+// Two-player games are off until the small map is confirmed. Set this to 2 to bring them back.
+const MIN_PLAYERS = 3;
 const BOT_NAMES = ['Ada', 'Hugo', 'Vera'];
 function soloSheet() {
-  const o = load('solo-setup') || { n: 1, level: 'medium' };
-  sheet('solo', `<h2>Against the computer</h2><h3>Opponents</h3>${picker('n', [[1, '1'], [2, '2'], [3, '3']], o.n)}<h3>How good are they?</h3>${picker('level', Object.entries(LEVELS), o.level)}<button class="main" id="go">Start game</button>`, root => {
+  const o = load('solo-setup') || { level: 'medium' }; o.n = Math.max(o.n || 0, MIN_PLAYERS - 1);
+  sheet('solo', `<h2>Against the computer</h2><h3>Opponents</h3>${picker('n', [1, 2, 3].filter(n => n + 1 >= MIN_PLAYERS).map(n => [n, n]), o.n)}<h3>How good are they?</h3>${picker('level', Object.entries(LEVELS), o.level)}<button class="main" id="go">Start game</button>`, root => {
     onPick(root, (k, v) => { o[k] = k === 'n' ? +v : v; });
     root.querySelector('#go').addEventListener('click', () => {
       save('solo-setup', o); closeRoom();
@@ -276,7 +278,7 @@ function lobby() {
     <div class="row"><button class="main second" id="share">${navigator.share ? 'Send the link' : 'Copy the link'}</button></div>
     <div>${doc.players.map((p, i) => `<div class="seat" style="--c:${c[i]}"><i></i><span>${esc(p.name)}${p.id === me.id ? ' (you)' : p.bot ? `, computer, ${LEVELS[p.bot].toLowerCase()}` : ''}</span>${p.bot ? `<button class="quiet" data-level="${i}">Level</button><button class="quiet" data-out="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>` : ''}</div>`).join('')}</div>
     ${doc.players.length < 4 ? '<button class="quiet" id="addbot">Add a computer player</button>' : ''}
-    ${!inside ? '<p>This table is full.</p>' : first ? `<button class="main" id="start" ${doc.players.length < 2 ? 'disabled' : ''}>${doc.players.length < 2 ? 'Waiting for friends to join' : `Start with ${doc.players.length} players`}</button>` : `<p>Waiting for ${esc(doc.players.find(p => !isBot(p))?.name || 'the host')} to start the game.</p>`}
+    ${!inside ? '<p>This table is full.</p>' : first ? `<button class="main" id="start" ${doc.players.length < MIN_PLAYERS ? 'disabled' : ''}>${doc.players.length < MIN_PLAYERS ? `${MIN_PLAYERS} players needed to start` : `Start with ${doc.players.length} players`}</button>` : `<p>Waiting for ${esc(doc.players.find(p => !isBot(p))?.name || 'the host')} to start the game.</p>`}
     <button class="quiet" id="leave">Leave</button>`, root => {
     const on = (id, f) => root.querySelector(id)?.addEventListener('click', f);
     on('#share', async e => {
@@ -297,8 +299,8 @@ function gameOver() {
   const g = doc.game, sc = E.scores(g), win = E.winners(g), c = colors(), s = seat();
   const title = win.length > 1 ? `${list(win.map(nameOf))} share the win` : win[0] === s ? 'You are the master of Midtown' : `${doc.players[win[0]].name} wins`;
   sheet('over', `<h2>${esc(title)}</h2><div>${sc.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => `<div class="seat" style="--c:${c[i]}"><i></i><span>${esc(nameOf(i))}</span><b>${v}</b></div>`).join('')}</div>
-    ${s >= 0 ? '<button class="main" id="again">Play again</button>' : ''}<button class="quiet" data-close>Look at the board</button><button class="quiet" id="out">Back to start</button>`, root => {
-    root.querySelector('#again')?.addEventListener('click', () => { closeSheet(); commit(d => { d.players.forEach(p => { delete p.auto; }); d.undo = null; d.game = E.newGame(d.players.length); }); });
+    ${s >= 0 && (doc.room || g.n >= MIN_PLAYERS) ? '<button class="main" id="again">Play again</button>' : ''}<button class="quiet" data-close>Look at the board</button><button class="quiet" id="out">Back to start</button>`, root => {
+    root.querySelector('#again')?.addEventListener('click', () => { closeSheet(); commit(d => { d.players.forEach(p => { delete p.auto; }); d.undo = null; d.game = d.players.length < MIN_PLAYERS ? null : E.newGame(d.players.length); }); });
     root.querySelector('#out').addEventListener('click', () => { save(doc.room || 'solo', null); home(); });
   });
 }

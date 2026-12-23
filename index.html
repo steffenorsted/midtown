@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/josefin-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="game">
@@ -41,7 +41,7 @@
     <h1>MIDTOWN</h1>
     <p>Build, destroy and dodge aliens</p>
   </div>
-  <canvas id="hero" aria-hidden="true"></canvas>
+  <div class="scene"><canvas id="hero" aria-hidden="true"></canvas></div>
   <nav>
     <button id="resume" class="main" hidden>Continue your game</button>
     <button id="solo" class="main">Play against the computer</button>
@@ -55,6 +55,6 @@
 <noscript>Midtown needs JavaScript to run.</noscript>
 <script src="vendor/mqtt.min.js" defer></script>
 <script src="vendor/qrcode.js" defer></script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>
