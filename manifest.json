@@ -1,0 +1,1 @@
+{ "name": "Midtown", "short_name": "Midtown", "start_url": "./", "display": "standalone", "background_color": "#f1efec", "theme_color": "#f1efec", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Midtown</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Build, destroy and dodge aliens. Play Midtown with friends or against the computer.">
+<meta name="theme-color" content="#f1efec">
+<meta property="og:title" content="Midtown">
+<meta property="og:description" content="Build, destroy and dodge aliens. Open the link to join the game.">
+<meta property="og:image" content="https://steffenorsted.github.io/midtown/share.jpg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/josefin-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <header id="top">
+    <div id="players"></div>
+    <button id="menu" class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <section id="table">
+    <canvas id="board" aria-label="Game board"></canvas>
+    <div id="floats" aria-hidden="true"></div>
+    <p id="toast" role="status"></p>
+  </section>
+  <footer id="panel">
+    <p id="status" aria-live="polite"></p>
+    <button id="viewbtn" class="icon" aria-label="Look from above"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+    <div id="tools" role="group" aria-label="What to build"></div>
+    <div id="hand"></div>
+    <div id="actions"><button id="undo" class="quiet">Undo</button><button id="end" class="main">End turn</button></div>
+  </footer>
+</main>
+
+<section id="home">
+  <div class="poster">
+    <h1>MIDTOWN</h1>
+    <p>Build, destroy and dodge aliens</p>
+  </div>
+  <canvas id="hero" aria-hidden="true"></canvas>
+  <nav>
+    <button id="resume" class="main" hidden>Continue your game</button>
+    <button id="solo" class="main">Play against the computer</button>
+    <button id="friends" class="main second">Play with friends</button>
+    <button id="rules" class="quiet">How to play</button>
+    <small>Game design by Richard Hogan. Non-commercial.</small>
+  </nav>
+</section>
+
+<dialog id="sheet"><div id="sheetbody"></div></dialog>
+<noscript>Midtown needs JavaScript to run.</noscript>
+<script src="vendor/mqtt.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
