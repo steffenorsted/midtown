@@ -268,7 +268,7 @@ function leave() {
   const room = doc?.room, last = doc && !doc.players.some(p => !isBot(p));
   setTimeout(home, room ? 250 : 0); if (last) save(room, null);
 }
-function home() { closeRoom(); doc = null; picked = -1; closeSheet(); history.replaceState(null, '', location.pathname + location.search); show('home'); }
+function home() { closeRoom(); doc = null; picked = -1; closeSheet(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); show('home'); }
 
 function lobby() {
   const c = colors(), first = doc.players.find(p => !isBot(p))?.id === me.id, inside = seat() >= 0;

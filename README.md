@@ -13,6 +13,7 @@ It is a plain web page with no build step and no server of its own.
 - `js/engine.js` holds the rules, `js/bot.js` the computer players, `js/board3d.js` the 3D table, `js/cards.js` the cards, `js/intro.js` the introduction and `js/app.js` the screens.
 - `js/net.js` connects phones so friends can share a table. It is switched off in 0.2 with `FRIENDS` in `js/app.js`.
 - The `?v=` in the script addresses makes phones fetch new files together. Change it everywhere when you publish a new version.
+- `python3 tools/artifact.py .artifact` makes the copy that runs as a Claude artifact.
 - Run the rules tests with `npm test`. To try it locally, serve the folder with any web server.
 
 ## Choices where the rules leave room
