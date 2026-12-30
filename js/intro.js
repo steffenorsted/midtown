@@ -26,18 +26,18 @@ const SLIDES = [
   { title: 'Your cards decide where', text: 'You hold three cards, and each one builds in the district it shows. If all three differ, you play two. If you have a pair, you play all three. A wild card fits any district.',
     overlay: () => [[[3, 2, WILD], 2, 'All different: play two'], [[1, 1, 0], 3, 'A pair: play all three']].map(([hand, n, label]) => `<div class="deal"><div>${hand.map((k, i) => `<span class="card${i < n ? ' on' : ' rest'}">${cardArt(k)}</span>`).join('')}</div><b>${label}</b></div>`).join('') },
   { title: 'Stay close to a park', text: 'You can only build within two spaces of a park. Parks score nothing, and everyone shares them. Any district card can also place a new park.',
-    focus: [3, 1, 1.5], frames: [scene(P), scene(P), scene(P, [[2, 1, 0]]), scene(P, [[2, 1, 0], [3, 3, 0]])], glow: [0, 1, 1, 1], rest: 3 },
+    focus: [near, 1.5], frames: [scene(P), scene(P), scene(P, [[2, 1, 0]]), scene(P, [[2, 1, 0], [3, 3, 0]])], glow: [0, 1, 1, 1], rest: 3 },
   { title: 'Flip a block into a tower', text: 'A block scores the points of its district. Play another card for that district to flip it into a tower, and it is worth double.',
-    focus: [3, 1, 1.9], frames: [scene(P), scene(P, [[3, 2, 0]]), scene(P, [[3, 2, 0, 2]])], tags: [[], [[3, 2, '4 points']], [[3, 2, '8 points']]], rest: 2 },
+    focus: [[at(2, 1), at(3, 1), at(3, 2), at(4, 2)], 1.7], frames: [scene(P), scene(P, [[3, 2, 0]]), scene(P, [[3, 2, 0, 2]])], tags: [[], [[3, 2, '4 points']], [[3, 2, '8 points']]], rest: 2 },
   { title: 'Enclose a rival', text: 'Put your buildings on any two sides of a rival\'s building and it is demolished. A block falls to blocks or towers. A tower only falls to two towers.',
-    focus: [2, 1, 1.9], frames: [scene(P, [RIVAL]), scene(P, [RIVAL, [2, 0, 0]]), scene(P, [RIVAL, [2, 0, 0], [2, 2, 0]]), scene(P, [[2, 0, 0], [2, 2, 0]])], rest: 1 },
+    focus: [[at(2, 0), at(2, 1), at(2, 2), at(3, 1)], 1.8], frames: [scene(P, [RIVAL]), scene(P, [RIVAL, [2, 0, 0]]), scene(P, [RIVAL, [2, 0, 0], [2, 2, 0]]), scene(P, [[2, 0, 0], [2, 2, 0]])], rest: 1 },
   { title: 'Look out for aliens', text: 'An alien card lands your spaceship on a park or an empty space. It destroys every building right beside it, even your own. Parks survive.',
-    focus: [3, 1, 1.7], frames: [scene(P, BEFORE), scene(P, BEFORE, [[3, 1, 0]]), scene(P, BEFORE.filter(b => !MAPS.half.near[at(3, 1)].includes(at(b[0], b[1]))), [[3, 1, 0]])], rest: 1 },
+    focus: [[at(2, 0), at(2, 1), at(3, 0), at(3, 1), at(3, 2), at(4, 1), at(4, 2)], 1.7], frames: [scene(P, BEFORE), scene(P, BEFORE, [[3, 1, 0]]), scene(P, BEFORE.filter(b => !MAPS.half.near[at(3, 1)].includes(at(b[0], b[1]))), [[3, 1, 0]])], rest: 1 },
 ];
 
 export function createIntro(root, { palette, done }) {
   const q = s => root.querySelector(s), canvas = q('canvas'), overlay = q('.overlay'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const side = createSide(root); let board, n = 0, timer, measuring = false;
+  const side = createSide(root); let board, n = 0, timer, measuring = false, cut = null;
   // Every text sits in the same spot, so the box is always as tall as the longest one and the buttons never move.
   q('.words').innerHTML = SLIDES.map(s => `<article><h2>${s.title}</h2><p>${s.text}</p></article>`).join('');
 
@@ -68,17 +68,17 @@ export function createIntro(root, { palette, done }) {
   function edge(e) {
     if (!measuring) return;
     const c = canvas.getBoundingClientRect(), s = q('.scene').getBoundingClientRect();
-    const x = side(e ? e.map(p => ({ x: p.x + c.left, y: p.y + c.top })) : [{ x: s.right, y: 0 }, { x: s.right, y: 1 }]);
+    const x = cut = side(e ? e.map(p => ({ x: p.x + c.left, y: p.y + c.top })) : [{ x: s.right, y: 0 }, { x: s.right, y: 1 }]);
     root.style.setProperty('--inset', Math.max(0, s.right - Math.min(x(s.top), x(s.bottom))) + 'px');
     root.style.setProperty('--clip', `polygon(0 0, ${x(s.top) - s.left}px 0, ${x(s.bottom) - s.left}px 100%, 0 100%)`);
   }
   function measure() {
     root.dataset.slide = 1; board.draw(SLIDES[0].frames[0]);
-    measuring = true; board.resize(); board.focus(0, 1); measuring = false;
+    measuring = true; board.resize(); board.focus(); measuring = false;
   }
   function aim() {
-    const f = SLIDES[n].focus;
-    board.focus(f ? at(f[0], f[1]) : 0, f ? f[2] : 1);
+    board.resize(); const [cells, most] = SLIDES[n].focus || [], c = canvas.getBoundingClientRect();
+    board.focus(cells, most, y => innerWidth > innerHeight && cut ? Math.min(c.width, cut(y + c.top) - c.left) : c.width);
   }
   function open() {
     root.hidden = false;
@@ -97,6 +97,6 @@ export function createIntro(root, { palette, done }) {
     if (!from) return; const dx = e.changedTouches[0].clientX - from[0], dy = e.changedTouches[0].clientY - from[1]; from = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0 && n < SLIDES.length - 1) show(n + 1); if (dx > 0 && n) show(n - 1); }
   }, { passive: true });
-  addEventListener('resize', () => { if (!root.hidden) setTimeout(() => { measure(); show(n); board.resize(); aim(); }, 60); });
+  addEventListener('resize', () => { if (!root.hidden) setTimeout(() => { measure(); show(n); }, 60); });
   return { open };
 }

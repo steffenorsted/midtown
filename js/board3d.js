@@ -296,10 +296,25 @@ export function createBoard(canvas, { onTap, onEdge, still = false, fixed = fals
   }
   const watch = new ResizeObserver(resize); watch.observe(canvas);
   const screen = (i, y = top(i)) => { const [x, z] = spot(i); v3.set(x, y, z).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H }; };
-  // Moves a space to the middle of the picture, up close.
-  function focus(i, zoom) {
-    Object.assign(view, { zoom: 1, x: 0, y: 0 }); frame(); if (!W) return;
-    const p = screen(i, 0.2); Object.assign(view, { zoom, x: (1 - p.x / W * 2) * zoom, y: (p.y / H * 2 - 1) * zoom }); frame();
+  // Looks at some spaces as closely as possible, up to a zoom, with all of them and what stands on them in the picture.
+  // right gives how far the picture reaches at a height, for when something covers its right side.
+  function focus(cells, most = 1, right = () => W) {
+    if (!cells?.length || !W) { Object.assign(view, { zoom: 1, x: 0, y: 0 }); frame(); return; }
+    const box = () => {
+      const b = [1e9, -1e9, 1e9, -1e9];
+      for (const i of cells) { const [cx, cz] = spot(i); for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) for (const y of [0, 0.85]) {
+        v3.set(cx + x, y, cz + z).project(camera); const px = (v3.x + 1) / 2 * W, py = (1 - v3.y) / 2 * H;
+        b[0] = Math.min(b[0], px); b[1] = Math.max(b[1], px); b[2] = Math.min(b[2], py); b[3] = Math.max(b[3], py);
+      } }
+      return b;
+    };
+    const edge = b => Math.min(right(Math.max(0, b[2])), right(Math.min(H, b[3])));
+    for (let zoom = most; ; zoom -= 0.05) {
+      zoom = Math.max(1, zoom); Object.assign(view, { zoom, x: 0, y: 0 }); frame();
+      let b = box(); const dy = H / 2 - (b[2] + b[3]) / 2; b[2] += dy; b[3] += dy;
+      view.x = (edge(b) - b[0] - b[1]) / W; view.y = -dy / H * 2; frame(); b = box();
+      if (zoom === 1 || (b[0] > 10 && b[1] < edge(b) - 14 && b[2] > 10 && b[3] < H - 6)) return;
+    }
   }
   const lookTo = (to, ms = 450) => { const a = { ...view }; tween(ms, 0, t => { for (const k in to) view[k] = a[k] + (to[k] - a[k]) * t; frame(); }); };
 
