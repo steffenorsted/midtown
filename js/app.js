@@ -6,6 +6,7 @@ import { think, LEVELS } from './bot.js?v=0.3.0';
 import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.3.0';
 import { ICON_NAMES, LOGO } from './icons.js?v=0.3.0';
 import { icon, cardArt } from './cards.js?v=0.3.0';
+import { createSide } from './side.js?v=0.3.0';
 import { createIntro } from './intro.js?v=0.3.0';
 import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.3.0';
 
@@ -389,7 +390,13 @@ addEventListener('hashchange', followLink);
 
 await Promise.all(['300 20px "Josefin Sans"', '400 20px "Josefin Sans"', '400 17px "Nunito Sans"'].map(f => document.fonts.load(f).catch(() => {})));
 try {
-  board = createBoard($('board'), { onTap: tapped }); hero = createBoard($('hero'), { still: true, fixed: true });
+  const side = createSide($('game'));
+  board = createBoard($('board'), { onTap: tapped, onEdge: e => {
+    const r = $('board').getBoundingClientRect(), x = $('panel').getBoundingClientRect().left;
+    const cut = side(e ? e.map(p => ({ x: p.x + r.left, y: p.y + r.top })) : [{ x, y: 0 }, { x, y: 1 }]);
+    $('board').style.setProperty('--clip', `polygon(0 0, ${cut(r.top) - r.left}px 0, ${cut(r.bottom) - r.left}px 100%, 0 100%)`);
+    $('game').style.setProperty('--cut', Math.min(cut(0), cut(r.top)) + 'px');
+  } }); hero = createBoard($('hero'), { still: true, fixed: true });
   board.setPalette(PALETTES[me.palette] || PALETTES.wood); hero.setPalette(PALETTES[me.palette] || PALETTES.wood);
   intro = createIntro($('intro'), { palette: () => PALETTES[me.palette] || PALETTES.wood, done: play => { save('intro', 1); if (play && !doc) soloSheet(); } });
   show('home'); followLink();

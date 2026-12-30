@@ -3,6 +3,7 @@ import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.3.0';
 import { ICON_NAMES } from './icons.js?v=0.3.0';
 import { icon, cardArt } from './cards.js?v=0.3.0';
 import { createBoard } from './board3d.js?v=0.3.0';
+import { createSide } from './side.js?v=0.3.0';
 
 // Rows and columns on the half map. You are player 0, the rival is player 1.
 const at = (r, c) => r * 4 + c;
@@ -36,7 +37,7 @@ const SLIDES = [
 
 export function createIntro(root, { palette, done }) {
   const q = s => root.querySelector(s), canvas = q('canvas'), overlay = q('.overlay'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let board, n = 0, timer;
+  const side = createSide(root); let board, n = 0, timer, measuring = false;
   // Every text sits in the same spot, so the box is always as tall as the longest one and the buttons never move.
   q('.words').innerHTML = SLIDES.map(s => `<article><h2>${s.title}</h2><p>${s.text}</p></article>`).join('');
 
@@ -63,14 +64,26 @@ export function createIntro(root, { palette, done }) {
     const first = calm.matches ? slide.rest || 0 : 0;
     board.draw(slide.frames[first]); aim(); step(slide, first, false);
   }
+  // The line is set by the first slide's board and stays put on the others, where the board runs on beneath the darker side.
+  function edge(e) {
+    if (!measuring) return;
+    const c = canvas.getBoundingClientRect(), s = q('.scene').getBoundingClientRect();
+    const x = side(e ? e.map(p => ({ x: p.x + c.left, y: p.y + c.top })) : [{ x: s.right, y: 0 }, { x: s.right, y: 1 }]);
+    root.style.setProperty('--inset', Math.max(0, s.right - Math.min(x(s.top), x(s.bottom))) + 'px');
+    root.style.setProperty('--clip', `polygon(0 0, ${x(s.top) - s.left}px 0, ${x(s.bottom) - s.left}px 100%, 0 100%)`);
+  }
+  function measure() {
+    root.dataset.slide = 1; board.draw(SLIDES[0].frames[0]);
+    measuring = true; board.resize(); board.focus(0, 1); measuring = false;
+  }
   function aim() {
     const f = SLIDES[n].focus;
     board.focus(f ? at(f[0], f[1]) : 0, f ? f[2] : 1);
   }
   function open() {
     root.hidden = false;
-    board ||= createBoard(canvas, { still: true });
-    board.setPalette(palette()); board.resize(); show(0);
+    board ||= createBoard(canvas, { still: true, onEdge: edge });
+    board.setPalette(palette()); measure(); show(0);
   }
   function close(play) { if (root.hidden) return; clearTimeout(timer); root.hidden = true; done(play); }
 
@@ -84,6 +97,6 @@ export function createIntro(root, { palette, done }) {
     if (!from) return; const dx = e.changedTouches[0].clientX - from[0], dy = e.changedTouches[0].clientY - from[1]; from = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0 && n < SLIDES.length - 1) show(n + 1); if (dx > 0 && n) show(n - 1); }
   }, { passive: true });
-  addEventListener('resize', () => { if (!root.hidden) setTimeout(() => show(n), 60); });
+  addEventListener('resize', () => { if (!root.hidden) setTimeout(() => { measure(); show(n); board.resize(); aim(); }, 60); });
   return { open };
 }

@@ -11,6 +11,7 @@ Play it at https://steffenorsted.github.io/midtown/
 It is a plain web page with no build step and no server of its own.
 
 - `js/engine.js` holds the rules, `js/bot.js` the computer players, `js/board3d.js` the 3D table, `js/cards.js` the cards, `js/intro.js` the introduction and `js/app.js` the screens.
+- `js/side.js` draws the black line along the cut edge of the half map and the darker side beyond it.
 - `js/net.js` connects phones so friends can share a table. It is switched off with `FRIENDS` in `js/app.js`.
 - The `?v=` in the script addresses makes phones fetch new files together. Change it everywhere when you publish a new version.
 - Each merge into `main` adds 0.1 to the version: the "Beta" labels in `index.html`, `js/app.js` and `tools/artifact.py`, the `?v=` addresses and `package.json`.

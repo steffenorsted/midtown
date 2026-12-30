@@ -126,7 +126,7 @@ function prism(pts, h, upright) {
 }
 const square = s => [[-s / 2, -s / 2], [s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2]];
 
-export function createBoard(canvas, { onTap, still = false, fixed = false } = {}) {
+export function createBoard(canvas, { onTap, onEdge, still = false, fixed = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -177,6 +177,7 @@ export function createBoard(canvas, { onTap, still = false, fixed = false } = {}
     if (L?.name === name) return;
     L = layout(name);
     for (const p of pieces.values()) scene.remove(p); pieces.clear(); last = null;
+    touched = false; Object.assign(view, { zoom: 1, x: 0, y: 0 });
     paintBoard(); home();
   }
   function paintBoard() {
@@ -258,6 +259,9 @@ export function createBoard(canvas, { onTap, still = false, fixed = false } = {}
     if (!touched) view.yaw = fixed ? view.yaw : facing();
     const turned = Math.abs(Math.sin(view.yaw)) > 0.7;
     if (L && !touched && L.turned !== turned) { L.turned = turned; paintBoard(); }
+    if (onEdge && L && (touched || view.zoom > 1)) {           // the cut edge is that of the board at rest, also while you look closer
+      const now = { ...view }; Object.assign(view, { yaw: L.turned ? -Math.PI / 2 : 0, zoom: 1, x: 0, y: 0 }); frame(); Object.assign(view, now);
+    }
     frame();
   }
   const v3 = new THREE.Vector3();
@@ -279,6 +283,11 @@ export function createBoard(canvas, { onTap, still = false, fixed = false } = {}
     // Zoom and pan happen on the picture, so the board keeps its perspective while you look closer.
     e[0] *= z; e[5] *= z; e[8] -= view.x; e[9] += shift * z - view.y;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    canvas.classList.toggle('near', z > 1);
+    // Tells where the half map is cut, as two points in the picture, or null when nothing is cut on the right.
+    if (onEdge && z === 1 && (hx === hz || Math.abs(Math.sin(2 * view.yaw)) < 0.04)) {
+      onEdge(hx === hz || Math.cos(view.yaw) < 0.9 ? null : [-hz, hz].map(d => { v3.set(hx, 0, d).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H }; }));
+    }
     invalidate();
   }
   function resize() {
