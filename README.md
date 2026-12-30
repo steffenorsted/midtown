@@ -2,7 +2,7 @@
 
 Version 0.3, beta. A phone version of the board game Midtown: one player against one to three computer opponents.
 
-A game by Richard Hogan. Game design, card art and symbols © Richard Hogan. This is a non-commercial version.
+A game by Richard Hogan. Game design, card art and symbols © Richard Hogan. This is a non-commercial beta version, for test purposes only.
 
 Play it at https://steffenorsted.github.io/midtown/
 

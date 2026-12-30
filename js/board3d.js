@@ -33,7 +33,7 @@ function boardArt(L) {
   g.save(); g.translate(-(town + FRAME * 0.55), 0); g.rotate(Math.PI / 2);
   const lw = FRAME * 0.58 / LOGO.h * LOGO.w, ls = lw / LOGO.w; // the logo sits on the yellow line, which stops on both sides of it
   rect(-lw / 2 - 0.16, -0.05, lw / 2 + 0.16, 0.05, '#1f5296');
-  g.scale(ls, ls); g.translate(-LOGO.w / 2, -LOGO.h / 2); g.fillStyle = '#fff'; g.fill(new Path2D(LOGO.d), 'evenodd'); g.restore();
+  g.scale(ls, ls); g.translate(-LOGO.w / 2, -LOGO.h / 2); g.fillStyle = '#ffd400'; g.fill(new Path2D(LOGO.d), 'evenodd'); g.restore();
 
   // Streets, then districts on top of them.
   rect(-town, -town, town, town, '#a99e9d');
