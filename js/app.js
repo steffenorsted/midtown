@@ -220,7 +220,7 @@ const onPick = (root, fn) => root.querySelectorAll('[data-pick]').forEach(p => p
 const BOT_NAMES = ['Ada', 'Hugo', 'Vera'];
 function soloSheet() {
   const o = load('setup') || { n: 1, level: 'medium' };
-  sheet('solo', `<h2>Against the computer</h2><h3>Opponents</h3>${picker('n', [[1, '1'], [2, '2'], [3, '3']], o.n)}<p class="muted">One opponent is played on half the map.</p><h3>How good are they?</h3>${picker('level', Object.entries(LEVELS), o.level)}<button class="main" id="go">Start game</button>`, root => {
+  sheet('solo', `<h2>Against the computer</h2><h3>Opponents</h3>${picker('n', [[1, '1'], [2, '2'], [3, '3']], o.n)}<h3>How good are they?</h3>${picker('level', Object.entries(LEVELS), o.level)}<button class="main" id="go">Start game</button>`, root => {
     onPick(root, (k, v) => { o[k] = k === 'n' ? +v : v; });
     root.querySelector('#go').addEventListener('click', () => {
       save('setup', o); closeRoom();
@@ -351,7 +351,7 @@ async function show(name) {
   if (game) $('game').dataset.on = 1; else { delete $('game').dataset.on; $('resume').hidden = !resumable(); }
   if (!game && !heroReady) { heroReady = true; heroCity(); }
 }
-const resumable = () => { const d = load('solo'); return d?.v === SAVE && d.game && d.game.phase !== 'over' ? d : null; };
+const resumable = () => { const d = load('solo'); return d?.v === SAVE && d.game && d.game.phase !== 'over' ? { ...d, game: E.widen(d.game), undo: E.widen(d.undo) } : null; };
 // The start screen shows a finished-looking city, played by the computer's own rules.
 function heroCity() {
   const s = E.newGame(4); s.phase = 'play';
