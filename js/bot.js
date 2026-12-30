@@ -3,7 +3,7 @@
 // Easy   plays for points and often picks a so-so move.
 // Medium searches its whole turn and weighs how exposed every building is.
 // Hard   does the same, then plays out the others' next turns with guessed hands and keeps what holds up best.
-import { DECK, WILD, ALIEN, mapOf, copy, scores, legalMoves, play, endTurn, canEnd, shuffle, empty, nearPark } from './engine.js?v=0.2.2';
+import { DECK, WILD, ALIEN, mapOf, copy, scores, legalMoves, play, endTurn, canEnd, shuffle, empty, nearPark } from './engine.js?v=0.2.3';
 
 export const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 

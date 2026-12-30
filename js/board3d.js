@@ -1,8 +1,8 @@
 // The table: a 3D copy of the printed board and the wooden pieces. It draws a game state and reports taps;
 // it knows nothing about turns or cards.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAPS } from './engine.js?v=0.2.2';
-import { ICONS, ICON_NAMES } from './icons.js?v=0.2.2';
+import { MAPS } from './engine.js?v=0.2.3';
+import { ICONS, ICON_NAMES } from './icons.js?v=0.2.3';
 
 export const PALETTES = {
   wood: { name: 'Painted wood', colors: ['#e6a038', '#26467a', '#8d469c', '#2b918c'], park: '#0f8463' },
@@ -79,6 +79,9 @@ function boardArt(L) {
       g.restore();
     }
   }
+
+  // The half map gets a dark rim where it is cut, so it reads as the end of the board.
+  if (L.name === 'half') rect(-0.07, -half, 0, half, '#4b3d34');
 
   // Building plots with their symbols, and the point value in the middle of every four.
   for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
