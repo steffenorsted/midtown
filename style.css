@@ -20,7 +20,7 @@ button:disabled { opacity: .38; cursor: default; }
 
 /* ---------- Table ---------- */
 #game { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-#top { display: flex; align-items: center; gap: 4px; padding: 8px 4px 4px 10px; }
+#top { display: flex; align-items: center; gap: 0; padding: 8px 4px 4px 10px; }
 #players { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .player { min-height: 54px; padding: 5px 8px; text-align: left; line-height: 1.2; background: #fff; border-radius: 8px; border-top: 5px solid var(--c); opacity: .78; }
 .player.now { opacity: 1; background: var(--c); color: var(--on); }
@@ -147,3 +147,9 @@ input { font: inherit; font-size: 17px; min-height: 48px; width: 100%; padding: 
 .symbols svg { width: 40px; height: 40px; fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; overflow: visible; }
 .symbols b { display: block; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } #floats b { animation-duration: .01s; } }
+
+/* Four players on a narrow phone, and the sheet for leaving a game */
+@media (max-width: 430px) { .wide .player { padding: 5px; } .wide .player .s { gap: 4px; } .wide .player .left { gap: 2px; } .wide .player .left svg { width: 10px; height: 10px; } }
+@media (max-width: 379px) { .wide .player .left svg { display: none; } }
+#restart + p, #quit + p { margin-top: -8px; }
+@media (max-height: 420px) { #sheetbody { gap: 11px; padding-block: 16px 14px; } }

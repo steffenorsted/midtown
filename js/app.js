@@ -1,13 +1,13 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.2.1';
-import { think, LEVELS } from './bot.js?v=0.2.1';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.2.1';
-import { ICON_NAMES } from './icons.js?v=0.2.1';
-import { icon, cardArt } from './cards.js?v=0.2.1';
-import { createIntro } from './intro.js?v=0.2.1';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.2.1';
+import * as E from './engine.js?v=0.2.2';
+import { think, LEVELS } from './bot.js?v=0.2.2';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.2.2';
+import { ICON_NAMES } from './icons.js?v=0.2.2';
+import { icon, cardArt } from './cards.js?v=0.2.2';
+import { createIntro } from './intro.js?v=0.2.2';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.2.2';
 
 // Version 0.2 is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -79,13 +79,13 @@ function driver() {
   const p = doc.players.find(x => !isBot(x) && (x.id === me.id || now - (seen.get(x.id) || 0) < 20000));
   return p?.id === me.id;
 }
-let thinking = false;
+let thinking = false, deal = 0; // deal: counts new games, so a computer move thought out for an old one is dropped
 async function drive() {
   if (thinking || !doc?.game || doc.game.phase === 'over' || !isBot(doc.players[doc.game.turn]) || !driver()) return;
   thinking = true;
   try {
-    const p = doc.players[doc.game.turn], start = doc; let rev = doc.rev;
-    const same = () => doc && doc.room === start.room && doc.rev === rev && doc.by === (rev === start.rev ? start.by : me.id);
+    const p = doc.players[doc.game.turn], start = doc, mine = deal; let rev = doc.rev;
+    const same = () => doc && deal === mine && doc.room === start.room && doc.rev === rev && doc.by === (rev === start.rev ? start.by : me.id);
     const [moves] = await Promise.all([think(E.copy(doc.game), p.bot || 'medium').catch(() => []), wait(850 * pace)]);
     for (const m of moves) {
       if (!same()) return;
@@ -224,7 +224,7 @@ function soloSheet() {
     root.querySelector('#go').addEventListener('click', () => {
       save('setup', o); closeRoom();
       doc = { v: SAVE, room: null, rev: 0, by: me.id, players: [{ id: me.id, name: 'You' }, ...BOT_NAMES.slice(0, o.n).map(n => ({ id: n, name: n, bot: o.level }))], game: null, undo: null };
-      closeSheet(); commit(d => { d.game = E.newGame(d.players.length); });
+      closeSheet(); newGame();
     });
   });
 }
@@ -299,8 +299,20 @@ function gameOver() {
   const title = win.length > 1 ? `${list(win.map(nameOf))} share the win` : win[0] === s ? 'You are the master of Midtown' : `${doc.players[win[0]].name} wins`;
   sheet('over', `<h2>${esc(title)}</h2><div>${sc.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => `<div class="seat" style="--c:${c[i]}"><i></i><span>${esc(nameOf(i))}</span><b>${v}</b></div>`).join('')}</div>
     ${s >= 0 ? '<button class="main" id="again">Play again</button>' : ''}<button class="quiet" data-close>Look at the board</button><button class="quiet" id="out">Back to start</button>`, root => {
-    root.querySelector('#again')?.addEventListener('click', () => { closeSheet(); commit(d => { d.players.forEach(p => { delete p.auto; }); d.undo = null; d.game = E.newGame(d.players.length); }); });
+    root.querySelector('#again')?.addEventListener('click', () => { closeSheet(); newGame(); });
     root.querySelector('#out').addEventListener('click', () => { save(doc.room || 'solo', null); home(); });
+  });
+}
+function newGame() { deal++; picked = -1; commit(d => { d.players.forEach(p => { delete p.auto; }); d.undo = null; d.game = E.newGame(d.players.length); }); }
+function stopSheet() {
+  if (!doc?.game) return;
+  if (doc.game.phase === 'over') return gameOver();
+  sheet('stop', `<h2>Restart or quit?</h2>
+    ${doc.room ? '' : '<button class="main second" id="restart">Restart</button><p class="muted">Starts a new game against the same opponents. This game is lost.</p>'}
+    <button class="main second" id="quit">Quit</button><p class="muted">Goes back to the start screen. Your game is saved, so you can continue it later.</p>
+    <button class="main" data-close>Keep playing</button>`, root => {
+    root.querySelector('#restart')?.addEventListener('click', () => { closeSheet(); newGame(); });
+    root.querySelector('#quit').addEventListener('click', home);
   });
 }
 function playerSheet(i) {
@@ -314,9 +326,9 @@ function playerSheet(i) {
 }
 function menuSheet() {
   sheet('menu', `<h2>Midtown <span class="beta">Beta 0.2</span></h2><p>A game by Richard Hogan</p><button class="quiet" id="help">How to play</button><h3>Piece colours</h3>${picker('palette', Object.entries(PALETTES).map(([k, p]) => [k, p.name]), me.palette)}<h3>Sound</h3>${picker('sound', [[true, 'On'], [false, 'Off']], me.sound)}
-    ${doc?.room ? `<button class="quiet" id="invite">Copy the link to this table</button>` : ''}<button class="quiet" id="quit">Back to start</button><button class="main" data-close>Keep playing</button>`, root => {
+    ${doc?.room ? `<button class="quiet" id="invite">Copy the link to this table</button>` : ''}<button class="quiet" id="tostop">Restart or quit</button><button class="main" data-close>Keep playing</button>`, root => {
     onPick(root, (k, v) => { me[k] = k === 'sound' ? v === 'true' : v; save('me', me); if (k === 'palette' && PALETTES[v]) { board.setPalette(PALETTES[v]); hero.setPalette(PALETTES[v]); renderPlayers(); renderHand(); } });
-    root.querySelector('#help').addEventListener('click', rulesSheet); root.querySelector('#quit').addEventListener('click', home);
+    root.querySelector('#help').addEventListener('click', rulesSheet); root.querySelector('#tostop').addEventListener('click', stopSheet);
     root.querySelector('#invite')?.addEventListener('click', async e => { try { await navigator.clipboard.writeText(link()); e.target.textContent = 'Link copied'; } catch { e.target.textContent = link(); } });
   });
 }
@@ -360,7 +372,7 @@ $('hand').addEventListener('click', e => {
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; renderHand(); } });
 $('undo').addEventListener('click', () => { if (myTurn() && doc.undo) { picked = -1; commit(d => { d.game = E.copy(d.undo); d.undo = null; }); } });
 $('end').addEventListener('click', () => { if (myTurn() && E.canEnd(doc.game)) finish(); });
-$('menu').addEventListener('click', menuSheet);
+$('menu').addEventListener('click', menuSheet); $('stop').addEventListener('click', stopSheet);
 $('players').addEventListener('click', e => { const b = e.target.closest('.player'); if (b) playerSheet(+b.dataset.i); });
 $('viewbtn').addEventListener('click', () => { above = !above; board.lookTo(above ? { yaw: Math.round(board.view.yaw / (Math.PI / 2)) * Math.PI / 2, pitch: 0.001, zoom: 1, x: 0, y: 0 } : { yaw: board.facing(), pitch: 0.5, zoom: 1, x: 0, y: 0 }); $('viewbtn').setAttribute('aria-label', above ? 'Look from the side' : 'Look from above'); });
 $('solo').addEventListener('click', soloSheet);
