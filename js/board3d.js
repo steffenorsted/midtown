@@ -1,8 +1,8 @@
 // The table: a 3D copy of the printed board and the wooden pieces. It draws a game state and reports taps;
 // it knows nothing about turns or cards.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAPS } from './engine.js';
-import { ICONS, ICON_NAMES } from './icons.js';
+import { MAPS } from './engine.js?v=0.2';
+import { ICONS, ICON_NAMES } from './icons.js?v=0.2';
 
 export const PALETTES = {
   wood: { name: 'Painted wood', colors: ['#e6a038', '#26467a', '#8d469c', '#2b918c'], park: '#0f8463' },
@@ -10,53 +10,41 @@ export const PALETTES = {
 };
 export const COLOR_NAMES = ['Orange', 'Blue', 'Purple', 'Teal'];
 
-const BLOCK = 0.74, NOTCH = 0.29, BLOCK_H = 0.52, TOWER = 0.45, TOWER_H = 0.66, PARK_H = 0.09, THICK = 0.09;
+// A block is an L-shaped piece of wood lying down. Flipped on its side, the same piece is a tower.
+const SIDE = 0.78, NOTCH = 0.37, BLOCK_H = 0.44, PARK_H = 0.09, THICK = 0.09;
 
-// Where each row and column sits. Streets between districts and the river make some gaps wider.
-function layout(size) {
-  const at = []; let x = 0;
-  for (let i = 0; i < size; i++) {
-    if (i) x += 1 + (i === size / 2 ? 0.3 : size === 8 && (i === 2 || i === 6) ? 0.32 : 0);
-    at.push(x);
-  }
-  const mid = x / 2, pos = at.map(v => v - mid), last = pos[size - 1];
-  return { size, pos, town: last + 0.72, half: last + 1.34 };
-}
+// Where each row and column of the full map sits, around 0,0. Streets, the river and the park strip make some gaps wider.
+const POS = [], FRAME = 0.62; { let x = 0; for (let i = 0; i < 8; i++) { if (i) x += 1 + (i === 4 ? 0.3 : i === 2 || i === 6 ? 0.32 : 0); POS.push(x); } POS.forEach((v, i) => { POS[i] = v - x / 2; }); }
+const TOWN = POS[7] + 0.72, EDGE = TOWN + FRAME;
+// The half map is the full one cut along the park strip, so it only needs its columns moved to the middle.
+const layout = name => ({ name, map: MAPS[name], hx: name === 'half' ? EDGE / 2 : EDGE, hz: EDGE, ox: name === 'half' ? EDGE / 2 : 0, turned: false });
 
 // ---------- Artwork ----------
-function boardArt(L, map) {
-  const PX = 2048, cv = document.createElement('canvas'); cv.width = cv.height = PX;
-  const g = cv.getContext('2d'), k = PX / (2 * L.half);
-  g.scale(k, k); g.translate(L.half, L.half);
-  const { pos, town, half, size } = L, C = 0.56, rect = (x0, y0, x1, y1, c) => { g.fillStyle = c; g.fillRect(x0, y0, x1 - x0, y1 - y0); };
-  rect(-half, -half, half, half, '#cbbcac');
+function boardArt(L) {
+  const k = 2048 / (2 * EDGE), cv = document.createElement('canvas'); cv.width = Math.round(2 * L.hx * k); cv.height = 2048;
+  const g = cv.getContext('2d'), map = MAPS.full, size = 8, pos = POS, town = TOWN, half = EDGE;
+  g.scale(k, k); g.translate(half, half);                      // the full board is drawn; the half map's canvas ends at the cut
+  const C = 0.56, rect = (x0, y0, x1, y1, c) => { g.fillStyle = c; g.fillRect(x0, y0, x1 - x0, y1 - y0); };
 
-  // Score track: 1-16 along the bottom, then anticlockwise to 60 and the name.
-  const band = half - town, line = '#ddd1c4';
-  g.strokeStyle = line; g.lineWidth = 0.018;
-  for (let i = 1; i <= 60; i++) {
-    const p = trackSpot(L, i);
-    g.save(); g.translate(p.x, p.z); g.rotate(-p.side * Math.PI / 2);
-    const w = 2 * half * 0.054;
-    g.strokeRect(-w / 2, -band * 0.33, w, band * 0.66);
-    g.fillStyle = '#f7f1ea'; g.font = `400 ${band * 0.4}px "Josefin Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(i, 0, band * 0.03);
-    g.restore();
-  }
-  g.save(); g.translate(-(half - band / 2), half * 0.695); g.rotate(Math.PI / 2);
-  g.fillStyle = '#fbf7f2'; g.font = `300 ${band * 0.74}px "Josefin Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.letterSpacing = `${band * 0.02}px`;
-  g.fillText('MIDTOWN', 0, band * 0.06, half * 0.5); g.restore();
+  // The blue frame with its yellow lines and the name.
+  rect(-half, -half, half, half, '#1f5296');
+  g.strokeStyle = '#e9d44a'; g.lineWidth = 0.02; const m1 = town + FRAME * 0.55; g.strokeRect(-m1, -m1, 2 * m1, 2 * m1);
+  g.lineWidth = 0.05; g.strokeRect(-town, -town, 2 * town, 2 * town);
+  g.save(); g.translate(-(town + FRAME * 0.55), 0); g.rotate(Math.PI / 2);
+  // Safari's engine garbles letters set at a fraction of a pixel, so text is set large and scaled down.
+  g.scale(0.01, 0.01); g.font = `400 ${FRAME * 62}px "Josefin Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const letters = [...'MIDTOWN'], widths = letters.map(l => g.measureText(l).width + 9), tw = widths.reduce((a, b) => a + b);
+  rect(-tw / 2 - 15, -5, tw / 2 + 15, 5, '#1f5296'); g.fillStyle = '#f2e27a';
+  letters.reduce((x, l, i) => { g.fillText(l, x + widths[i] / 2, FRAME * 5); return x + widths[i]; }, -tw / 2); g.restore();
 
   // Streets, then districts on top of them.
   rect(-town, -town, town, town, '#a99e9d');
-  const cuts = size === 8 ? [[0, 1], [2, 5], [6, 7]] : [[0, 2], [3, 5]];
-  if (size === 8) {
-    g.strokeStyle = '#d8b872'; g.lineWidth = 0.014; g.setLineDash([0.16, 0.05]);
+  const cuts = [[0, 1], [2, 5], [6, 7]];
+  {
+    g.strokeStyle = '#e3c94f'; g.lineWidth = 0.02;
     for (const m of [(pos[1] + pos[2]) / 2, (pos[5] + pos[6]) / 2]) {
       g.beginPath(); g.moveTo(m, -town); g.lineTo(m, town); g.moveTo(-town, m); g.lineTo(town, m); g.stroke();
     }
-    g.setLineDash([]);
   }
   for (const [r0, r1] of cuts) for (const [c0, c1] of cuts) {
     const d = map.d[r0 * size + c0];
@@ -64,7 +52,7 @@ function boardArt(L, map) {
   }
 
   // The park strip and the river, broken by the streets, with the brick bridge where they meet.
-  const S = 0.14, runs = size === 8 ? cuts.map(([a, b]) => [pos[a] - C, pos[b] + C]) : [[pos[0] - C, pos[5] + C]];
+  const S = 0.14, runs = cuts.map(([a, b]) => [pos[a] - C, pos[b] + C]);
   for (const [a, b] of runs) {
     rect(-S, a, S, b, '#b3c35f');
     g.fillStyle = '#6f9440';
@@ -73,8 +61,7 @@ function boardArt(L, map) {
     for (let y = a; y <= b; y += 0.02) g.lineTo(Math.sin(y * 7.5) * 0.06, y);
     g.stroke();
   }
-  const wet = size === 8 ? [runs[0], runs[1], runs[2]] : runs;
-  for (const [a, b] of wet) {
+  for (const [a, b] of runs) {
     rect(a, -S, b, S, '#7e86cc');
     g.strokeStyle = '#a9afe3'; g.lineWidth = 0.022;
     for (const y of [-0.09, -0.03, 0.03, 0.09]) { g.beginPath(); for (let x = a; x <= b; x += 0.02) g.lineTo(x, y + Math.sin(x * 24) * 0.014); g.stroke(); }
@@ -83,7 +70,7 @@ function boardArt(L, map) {
   g.strokeStyle = '#c98873'; g.lineWidth = 0.012;
   for (let y = -0.16; y < 0.2; y += 0.066) { g.beginPath(); g.moveTo(-0.17, y); g.lineTo(0.17, y); g.stroke(); }
 
-  if (size === 8) {
+  {
     const m = (pos[1] + pos[2]) / 2;
     g.fillStyle = '#fbf8f5';
     for (const x of [-m, m]) for (const z of [-m, m]) for (let q = 0; q < 4; q++) {
@@ -96,29 +83,18 @@ function boardArt(L, map) {
   // Building plots with their symbols, and the point value in the middle of every four.
   for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
     const x = pos[c], z = pos[r], d = map.d[r * size + c], icon = ICONS[ICON_NAMES[d]];
-    rect(x - 0.385, z - 0.385, x + 0.385, z + 0.385, '#fcfbfa');
-    g.save(); g.translate(x, z); const s = 0.42 / 31; g.scale(s, s); g.translate(-icon.w / 2, -icon.h / 2);
+    g.fillStyle = '#fcfbfa'; g.strokeStyle = '#b9afa6'; g.lineWidth = 0.012; g.beginPath(); g.roundRect(x - 0.4, z - 0.4, 0.8, 0.8, 0.09); g.fill(); g.stroke();
+    g.save(); g.translate(x, z); if (L.turned) g.rotate(Math.PI / 2); const s = 0.46 / 31; g.scale(s, s); g.translate(-icon.w / 2, -icon.h / 2);
     g.strokeStyle = '#4d4743'; g.lineWidth = 1.3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(icon.d)); g.restore();
   }
-  g.font = '400 0.25px "Josefin Sans"'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const step = size === 8 ? [[0, 1], [2, 3], [4, 5], [6, 7]] : [[0, 1], [1, 2], [3, 4], [4, 5]];
+  g.font = '400 25px "Josefin Sans"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#8d8077';
+  const step = [[0, 1], [2, 3], [4, 5], [6, 7]];
   for (const [a, b] of step) for (const [c, e] of step) {
-    if (size === 6 && ((a === 1 || a === 4) !== (c === 1 || c === 4))) continue;
-    const d = map.d[a * size + c];
-    g.fillStyle = '#a0938a';
-    g.fillText([2, 3, 3, 4][d], (pos[c] + pos[e]) / 2, (pos[a] + pos[b]) / 2 + 0.02);
+    g.save(); g.translate((pos[c] + pos[e]) / 2, (pos[a] + pos[b]) / 2); if (L.turned) g.rotate(Math.PI / 2);
+    g.scale(0.01, 0.01); g.fillText([2, 3, 3, 4][map.d[a * size + c]], 0, 2); g.restore();
   }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
-}
-
-// Side 0 is the bottom edge, then right, top and left.
-function trackSpot(L, score) {
-  const { half, town } = L, edge = half - (half - town) / 2;
-  if (score <= 0) return { x: -edge, z: edge, side: 0 };
-  const n = (score - 1) % 60, side = Math.floor(n / 16), i = n % 16;
-  const a = half * (-0.81 + i * 0.108);
-  return [{ x: a, z: edge }, { x: edge, z: -a }, { x: -a, z: -edge }, { x: -edge, z: a }].map(p => ({ ...p, side }))[side];
 }
 
 function woodGrain() {
@@ -143,14 +119,15 @@ function studio(renderer) {
 }
 
 const outline = pts => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s; };
-function prism(pts, h) {
+function prism(pts, h, upright) {
   const b = 0.018, geo = new THREE.ExtrudeGeometry(outline(pts), { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2 });
+  if (upright) { geo.translate(0, 0, b - h / 2); return geo; }  // around its own middle, ready to be flipped
   geo.rotateX(Math.PI / 2); geo.translate(0, h - b, 0);      // shape x,y becomes ground x,z; it stands on y = 0
   return geo;
 }
 const square = s => [[-s / 2, -s / 2], [s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2]];
 
-export function createBoard(canvas, { onTap, still = false } = {}) {
+export function createBoard(canvas, { onTap, still = false, fixed = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -163,13 +140,12 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
   const table = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.2 }));
   table.rotation.x = -Math.PI / 2; table.position.y = -THICK * 2; table.receiveShadow = true; scene.add(table);
 
-  const grain = woodGrain(), c = BLOCK / 2, q = c - NOTCH;
+  const grain = woodGrain(), c = SIDE / 2, q = c - NOTCH, ell = [[-c, -c], [c, -c], [c, q], [q, q], [q, c], [-c, c]];
   const geo = {
-    block: prism([[-c, -c], [c, -c], [c, q], [q, q], [q, c], [-c, c]], BLOCK_H),
-    tower: prism(square(TOWER), TOWER_H), park: prism(square(0.78), PARK_H),
+    block: prism(ell, BLOCK_H),
+    tower: prism(ell, BLOCK_H, true), park: prism(square(0.78), PARK_H),
     ship: new THREE.LatheGeometry([[0, 0], [.14, .015], [.28, .075], [.36, .145], [.375, .165], [.36, .185], [.27, .265], [.14, .325], [0, .345]].map(p => new THREE.Vector2(...p)), 40),
     band: new THREE.TorusGeometry(0.366, 0.021, 8, 40).rotateX(Math.PI / 2),
-    token: new THREE.CylinderGeometry(0.17, 0.17, 0.2, 28),
     glow: new THREE.PlaneGeometry(0.82, 0.82).rotateX(-Math.PI / 2),
   };
   const metal = new THREE.MeshStandardMaterial({ color: '#d3d5d7', metalness: 0.45, roughness: 0.26, envMapIntensity: 2.4 });
@@ -194,22 +170,24 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
     return glows.get(col);
   }
 
-  let L, map, boardMesh, pieces = new Map(), tokens = [], marks = new THREE.Group(), marked = [], last = null;
+  let L, boardMesh, pieces = new Map(), marks = new THREE.Group(), marked = [], last = null;
   scene.add(marks);
   setPalette(palette);
 
-  function setMap(size) {
-    if (L?.size === size) return;
-    L = layout(size); map = MAPS[size];
-    if (boardMesh) { scene.remove(boardMesh); boardMesh.material.forEach(m => { m.map?.dispose(); m.dispose(); }); boardMesh.geometry.dispose(); }
-    const side = new THREE.MeshStandardMaterial({ color: '#a08f7e', roughness: 1 });
-    const top = new THREE.MeshStandardMaterial({ map: boardArt(L, map), roughness: 0.92, envMapIntensity: 0.5 });
-    boardMesh = new THREE.Mesh(new THREE.BoxGeometry(L.half * 2, THICK, L.half * 2), [side, side, top, side, side, side]);
-    boardMesh.position.y = -THICK / 2; table.position.y = -THICK; boardMesh.receiveShadow = true; scene.add(boardMesh);
-    for (const p of pieces.values()) scene.remove(p); pieces.clear();
-    tokens.forEach(t => scene.remove(t)); tokens = []; last = null; frame();
+  function setMap(name) {
+    if (L?.name === name) return;
+    L = layout(name);
+    for (const p of pieces.values()) scene.remove(p); pieces.clear(); last = null;
+    paintBoard(); home();
   }
-  const spot = i => [L.pos[i % L.size], L.pos[Math.floor(i / L.size)]];
+  function paintBoard() {
+    if (boardMesh) { scene.remove(boardMesh); boardMesh.material.forEach(m => { m.map?.dispose(); m.dispose(); }); boardMesh.geometry.dispose(); }
+    const side = new THREE.MeshStandardMaterial({ color: '#8d8374', roughness: 1 });
+    const top = new THREE.MeshStandardMaterial({ map: boardArt(L), roughness: 0.92, envMapIntensity: 0.5 });
+    boardMesh = new THREE.Mesh(new THREE.BoxGeometry(L.hx * 2, THICK, L.hz * 2), [side, side, top, side, side, side]);
+    boardMesh.position.y = -THICK / 2; table.position.y = -THICK; boardMesh.receiveShadow = true; scene.add(boardMesh);
+  }
+  const spot = i => [POS[i % L.map.w] + L.ox, POS[Math.floor(i / L.map.w)]];
   const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
 
   // ---------- Drawing a state ----------
@@ -217,7 +195,7 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
     const out = new Map();
     s.own.forEach((o, i) => {
       if (s.park[i]) out.set('p' + i, { i, kind: 'park' });
-      if (o >= 0) out.set('b' + i + o, { i, o, kind: 'block' });
+      if (o >= 0 && s.h[i] === 1) out.set('b' + i + o, { i, o, kind: 'block' });
       if (o >= 0 && s.h[i] === 2) out.set('t' + i + o, { i, o, kind: 'tower' });
       if (s.ship[i] >= 0) out.set('s' + i, { i, o: s.ship[i], kind: 'ship', y: s.park[i] ? PARK_H : 0 });
     });
@@ -228,16 +206,18 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
     const turn = (i * 7 + (i >> 2)) % 4;                       // blocks are put down every which way, as on a real table
     if (kind === 'park') g.add(mesh(geo.park, [parkTop, parkSide]));
     if (kind === 'block') g.add(mesh(geo.block, paints[o]));
-    if (kind === 'tower') { const m = mesh(geo.tower, paints[o]); m.position.set(-0.14, BLOCK_H, -0.14); g.add(m); }
+    if (kind === 'tower') { const m = mesh(geo.tower, paints[o]); m.position.y = SIDE / 2; g.add(m); }
     if (kind === 'ship') { const b = new THREE.Mesh(geo.band, paints[o]); b.position.y = 0.165; g.add(mesh(geo.ship, metal), b); }
     if (kind === 'block' || kind === 'tower') g.rotation.y = -turn * Math.PI / 2;
     return g;
   }
-  function draw(s, score, { animate = false } = {}) {
-    setMap(s.size);
-    const now = parts(s); let gone = 0, k = 0;
+  function draw(s, { animate = false } = {}) {
+    setMap(s.map);
+    const now = parts(s); let gone = 0, k = 0; const flips = new Set();
     for (const [id, o] of pieces) if (!now.has(id)) {
+      const flip = 't' + id.slice(1);
       pieces.delete(id); gone++;
+      if (id[0] === 'b' && now.has(flip)) { flips.add(flip); scene.remove(o); continue; }
       if (!animate) { scene.remove(o); continue; }
       const y = o.position.y, lift = id[0] === 's';
       tween(lift ? 700 : 460, 60 * gone, t => { if (lift) o.position.y = y + t * t * 9; else { o.scale.setScalar(Math.max(0.001, 1 - t * t)); o.position.y = y - t * 0.1; o.rotation.z = t * 0.5; } }, () => scene.remove(o));
@@ -245,20 +225,14 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
     for (const [id, p] of now) if (!pieces.has(id)) {
       const o = build(p); pieces.set(id, o); scene.add(o);
       if (!animate) continue;
+      if (flips.has(id)) {
+        const m = o.children[0], set = t => { m.rotation.x = (1 - t) * Math.PI / 2; m.position.y = BLOCK_H / 2 + (SIDE - BLOCK_H) / 2 * t + Math.sin(t * Math.PI) * 0.9; };
+        set(0); tween(480, 0, set); continue;
+      }
       const y = o.position.y, ship = p.kind === 'ship', from = ship ? 7 : 2.2;
       o.position.y = y + from;
       tween(ship ? 800 : 340, 40 * k++, t => { o.position.y = y + from * (ship ? (1 - t) ** 3 : 1 - t * t); if (ship) o.rotation.y = t * 5; });
     }
-    while (tokens.length < s.n) { const t = mesh(geo.token, paints[tokens.length]); tokens.push(t); scene.add(t); t.userData.v = null; }
-    while (tokens.length > s.n) scene.remove(tokens.pop());
-    score.forEach((v, i) => {
-      const t = tokens[i], same = score.slice(0, i).filter(x => x === v).length, all = score.filter(x => x === v).length, from = t.userData.v;
-      t.material = paints[i];
-      const go = w => { const a = trackSpot(L, Math.floor(w)), b = trackSpot(L, Math.ceil(w)), f = w % 1; t.position.set(a.x + (b.x - a.x) * f, 0.1, a.z + (b.z - a.z) * f); };
-      const place = () => { go(v); t.position.y = 0.1 + same * 0.2; };
-      if (animate && from !== null && from !== v) tween(Math.min(900, 160 * Math.abs(v - from)), 0, e => go(from + (v - from) * e), place); else if (all >= 1) place();
-      t.userData.v = v;
-    });
     last = s; invalidate();
   }
   // spots: [{ c, color, danger }]
@@ -270,16 +244,29 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
     }
     invalidate();
   }
-  const top = i => !last ? 0 : last.own[i] >= 0 ? BLOCK_H * (last.h[i] ? 1 : 0) + (last.h[i] === 2 ? TOWER_H : 0) : last.ship[i] >= 0 ? 0.3 : last.park[i] ? PARK_H : 0;
+  const top = i => !last ? 0 : last.own[i] >= 0 ? (last.h[i] === 2 ? SIDE : BLOCK_H) : last.ship[i] >= 0 ? 0.3 : last.park[i] ? PARK_H : 0;
 
   // ---------- Camera ----------
-  const view = { yaw: 0, pitch: 0.5, zoom: 1, x: 0, y: 0 }; let W = 1, H = 1, shift = 0;
+  const view = { yaw: 0, pitch: 0.5, zoom: 1, x: 0, y: 0 }; let W = 0, H = 0, shift = 0, touched = false;
+  // The half map is twice as long as it is wide: lay it whichever way makes the spaces biggest.
+  function facing() {
+    if (!L || L.hx === L.hz || !W) return 0;
+    const scale = (a, b) => Math.min(W / a, H / (b * 0.92));
+    const gain = scale(L.hz, L.hx) / scale(L.hx, L.hz);        // turning has to be worth it, so small size changes don't flip the board
+    return gain > (L.turned ? 0.9 : 1.1) ? -Math.PI / 2 : 0;
+  }
+  function home() {
+    if (!touched) view.yaw = fixed ? view.yaw : facing();
+    const turned = Math.abs(Math.sin(view.yaw)) > 0.7;
+    if (L && !touched && L.turned !== turned) { L.turned = turned; paintBoard(); }
+    frame();
+  }
   const v3 = new THREE.Vector3();
   function frame() {
     if (!L || !W || !H) return;
     camera.aspect = W / H; camera.updateProjectionMatrix();
     const dir = new THREE.Vector3(Math.sin(view.yaw) * Math.sin(view.pitch), Math.cos(view.pitch), Math.cos(view.yaw) * Math.sin(view.pitch));
-    const h = L.half, pts = []; for (const x of [-h, h]) for (const z of [-h, h]) pts.push([x, 0, z]); for (const x of [-h * .7, h * .7]) for (const z of [-h * .7, h * .7]) pts.push([x, 1.1, z]);
+    const { hx, hz } = L, pts = []; for (const x of [-hx, hx]) for (const z of [-hz, hz]) pts.push([x, 0, z], [x * .75, 0.8, z * .8]);
     let lo = 6, hi = 120, box;
     const fit = d => {
       camera.position.copy(dir).multiplyScalar(d); camera.up.set(view.pitch < 0.02 ? -Math.sin(view.yaw) : 0, view.pitch < 0.02 ? 0 : 1, view.pitch < 0.02 ? -Math.cos(view.yaw) : 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
@@ -297,10 +284,15 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
   }
   function resize() {
     const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
-    W = r.width; H = r.height; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); frame();
+    W = r.width; H = r.height; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); home();
   }
   const watch = new ResizeObserver(resize); watch.observe(canvas);
   const screen = (i, y = top(i)) => { const [x, z] = spot(i); v3.set(x, y, z).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H }; };
+  // Moves a space to the middle of the picture, up close.
+  function focus(i, zoom) {
+    Object.assign(view, { zoom: 1, x: 0, y: 0 }); frame(); if (!W) return;
+    const p = screen(i, 0.2); Object.assign(view, { zoom, x: (1 - p.x / W * 2) * zoom, y: (p.y / H * 2 - 1) * zoom }); frame();
+  }
   const lookTo = (to, ms = 450) => { const a = { ...view }; tween(ms, 0, t => { for (const k in to) view[k] = a[k] + (to[k] - a[k]) * t; frame(); }); };
 
   // ---------- Touch ----------
@@ -315,7 +307,7 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
         moved += Math.abs(dx) + Math.abs(dy); fingers.set(e.pointerId, [e.offsetX, e.offsetY]);
         if (moved < 9) return;
         if (view.zoom > 1.05) { view.x += dx / W * 2; view.y -= dy / H * 2; }
-        else { view.yaw -= dx * 0.008; if (view.pitch > 0.02) view.pitch = Math.max(0.35, Math.min(1.12, view.pitch - dy * 0.004)); }
+        else { touched = true; view.yaw -= dx * 0.008; if (view.pitch > 0.02) view.pitch = Math.max(0.35, Math.min(1.12, view.pitch - dy * 0.004)); }
         frame();
       } else {
         moved = 99; fingers.set(e.pointerId, [e.offsetX, e.offsetY]);
@@ -358,5 +350,5 @@ export function createBoard(canvas, { onTap, still = false } = {}) {
     renderer.render(scene, camera);
     if (tweens.length) invalidate();
   }
-  return { draw, highlight, resize, screen, setPalette(p) { setPalette(p); for (const o of pieces.values()) scene.remove(o); pieces.clear(); if (last) draw(last, tokens.map(t => t.userData.v)); }, view, lookTo, frame, invalidate };
+  return { draw, highlight, resize, screen, setPalette(p) { setPalette(p); for (const o of pieces.values()) scene.remove(o); pieces.clear(); if (last) draw(last); }, view, lookTo, facing, focus };
 }

@@ -3,7 +3,7 @@
 // Easy   plays for points and often picks a so-so move.
 // Medium searches its whole turn and weighs how exposed every building is.
 // Hard   does the same, then plays out the others' next turns with guessed hands and keeps what holds up best.
-import { DECK, WILD, ALIEN, mapOf, copy, scores, legalMoves, actionsLeft, play, endTurn, canEnd, shuffle, empty, nearPark } from './engine.js';
+import { DECK, WILD, ALIEN, mapOf, copy, scores, legalMoves, play, endTurn, canEnd, shuffle, empty, nearPark } from './engine.js?v=0.2';
 
 export const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
@@ -31,7 +31,7 @@ function value(s, me, p, careful) {
       if (r === o || (o !== me && r !== me)) continue;
       let ready = 0; const open = [];
       for (const j of map.near[i]) {
-        if (s.own[j] === r) { if (s.h[j] >= s.h[i]) ready++; else if (s.towers[r]) open.push(p[map.d[j]]); }
+        if (s.own[j] === r) { if (s.h[j] >= s.h[i]) ready++; else open.push(p[map.d[j]]); }
         else if (s.h[i] === 1 && s.blocks[r] && empty(s, j) && nearPark(s, j)) open.push(p[map.d[j]]);
       }
       open.sort((a, b) => b - a);
@@ -44,7 +44,7 @@ function value(s, me, p, careful) {
     v += o === me ? -0.8 * worth : 0.22 * worth;
   }
   // The end: closing the game is good for the leader and bad for everyone else.
-  if (s.holder === me) v += lead > 0 ? 6 + lead * 0.5 : -9;
+  if (s.holder === me && s.phase !== 'over') v += lead > 0 ? 6 + lead * 0.5 : -9;
   if (s.phase === 'over') v += lead > 0 ? 60 : lead < 0 ? -60 : 0;
   // Strong cards are worth keeping for a better moment.
   for (const k of s.hands[me]) v += k === ALIEN ? 2.2 : k === WILD ? 1.6 : 0;
@@ -52,24 +52,25 @@ function value(s, me, p, careful) {
   return v;
 }
 
-// Every sensible way to play this turn, best first: [{ v, moves, s }]
+// Every sensible way to play the whole turn, best first: [{ v, moves, s }]
 function turns(s, me, { beam, careful, noise = 0 }) {
   const p = careful ? odds(s, me) : null;
-  let front = [{ s, moves: [] }]; const done = [];
+  let front = [{ s, moves: [], v: 0 }]; const done = [];
   for (let depth = 0; depth < 3 && front.length; depth++) {
     const next = [];
     for (const f of front) {
-      if (!actionsLeft(f.s)) continue;
-      for (const m of legalMoves(f.s)) {
+      const moves = legalMoves(f.s);
+      if (!moves.length) { done.push(f); continue; }                 // all cards that fit have been played
+      for (const m of moves) {
         const t = play(copy(f.s), m);
         next.push({ s: t, moves: [...f.moves, m], v: value(t, me, p, careful) + (noise ? (Math.random() - 0.5) * noise : 0) });
       }
     }
     next.sort((a, b) => b.v - a.v);
-    done.push(...next.slice(0, beam));
     // Parks score nothing themselves, so a few are carried along for what they open up.
     front = [...next.slice(0, beam), ...next.slice(beam).filter(x => x.moves.at(-1).t === 'park').slice(0, Math.ceil(beam / 3))];
   }
+  done.push(...front.filter(f => !legalMoves(f.s).length && !done.includes(f)));
   const seen = new Set();
   return done.sort((a, b) => b.v - a.v).filter(d => {
     const key = d.s.own.join() + d.s.h.join() + d.s.park.join() + d.s.ship.join() + d.s.hands[me].join();
@@ -91,7 +92,7 @@ const pause = () => new Promise(r => setTimeout(r));
 export async function think(s, level, { ms = 1100, rounds = 24 } = {}) {
   const me = s.turn, map = mapOf(s);
   if (s.phase === 'park') {
-    const good = s.park.map((_, c) => c).sort((a, b) => map.hood[b].length - map.hood[a].length + Math.random() * 4 - 2);
+    const good = legalMoves(s).map(m => m.c).sort((a, b) => map.hood[b].length - map.hood[a].length + Math.random() * 4 - 2);
     return [{ t: 'start', c: good[0] }];
   }
   if (level === 'easy') {

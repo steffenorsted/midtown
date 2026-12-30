@@ -1,21 +1,28 @@
 # Midtown
 
-A phone version of the board game Midtown, for 3 or 4 players. Play with friends by sending a link, or alone against the computer.
+Version 0.2, beta. A phone version of the board game Midtown: one player against one to three computer opponents.
 
-Game design, card art and symbols by Richard Hogan, © 2024. This is a non-commercial version.
+A game by Richard Hogan. Game design, card art and symbols © Richard Hogan. This is a non-commercial version.
+
+Play it at https://steffenorsted.github.io/midtown/
 
 ## How it works
 
 It is a plain web page with no build step and no server of its own.
 
-- `js/engine.js` holds the rules, `js/bot.js` the computer players, `js/board3d.js` the 3D table, `js/net.js` the connection between phones and `js/app.js` the screens.
-- Friends share one table document. It is encrypted with the room code and passed through two free public message brokers (EMQX and HiveMQ), so nobody needs an account.
+- `js/engine.js` holds the rules, `js/bot.js` the computer players, `js/board3d.js` the 3D table, `js/cards.js` the cards, `js/intro.js` the introduction and `js/app.js` the screens.
+- `js/net.js` connects phones so friends can share a table. It is switched off in 0.2 with `FRIENDS` in `js/app.js`.
+- The `?v=` in the script addresses makes phones fetch new files together. Change it everywhere when you publish a new version.
 - Run the rules tests with `npm test`. To try it locally, serve the folder with any web server.
 
 ## Choices where the rules leave room
 
-- The deck has 10 cards for each district, 4 wild cards and 4 alien cards.
-- Two-player games are switched off (`MIN_PLAYERS` in `js/app.js`) until the small map is known. The code has a guess: 6 x 6, with one 3 x 3 area for each district.
-- "Within two spaces of a park" counts steps along rows and columns, so a diagonal neighbour is two steps away. This follows build scenario 1b.
-- If none of your cards can be played, you swap one of them and your turn ends.
-- If the end-of-game marker leaves the game, the next player to place their last block gets it.
+The rules are the two-page sheet from October 2026.
+
+- The deck has 10 cards for each district, 4 wild cards and 4 alien cards, and there are 15 park tiles.
+- A new tower on an empty space takes two cards for that district: one places the block, one flips it.
+- Any district card can place a park instead of building.
+- Cards have to be played as long as one fits. If none of your cards fits at the start of a turn, you swap one and the turn ends.
+- "Within two spaces of a park" counts steps along rows and columns, so a diagonal neighbour is two steps away.
+- Half the map is the full map cut along the park strip.
+- Points are counted at the end, but the running total is shown during the game.
