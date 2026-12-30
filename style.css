@@ -21,7 +21,6 @@ button:disabled { opacity: .38; cursor: default; }
 /* ---------- Table ---------- */
 /* The side of the screen beyond the board's cut edge: behind a dark line, with faint district symbols. */
 .side { display: none; position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-.side .shade { fill: #d8ccbf; } #intro .shade { fill: none; }
 .side pattern path { fill: none; stroke: #5b4a3c; stroke-opacity: .065; stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; }
 .side.line { z-index: 4; } .line path { stroke: #6b5e55; stroke-width: 4; }
 #game { position: relative; isolation: isolate; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -65,8 +64,9 @@ button:disabled { opacity: .38; cursor: default; }
   #game { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 330px; }
   #panel { grid-area: 1 / 2 / 3 / 3; align-content: center; width: auto; margin: calc(-1 * env(safe-area-inset-top)) calc(-1 * env(safe-area-inset-right)) calc(-1 * env(safe-area-inset-bottom)) 0; padding-right: calc(12px + env(safe-area-inset-right)); }
   #top { padding-right: 8px; } #table { grid-area: 2 / 1; }
-  #panel .quiet, #tools { background: #efe8e1; } .card.back { background: #bfb1a0; }
-  .card:disabled { opacity: 1; background: #ebe4dc; } .card:disabled:not(.back) > * { opacity: .5; } .card.back:disabled { background: #cabdae; }
+  /* Faded cards and buttons are solid here, so the symbols behind don't show through. */
+  .card:disabled { opacity: 1; background: #f7f5f3; } .card:disabled:not(.back) > * { opacity: .5; } .card.back:disabled { background: #e0dad1; }
+  #actions button:disabled { opacity: 1; color: #2f2a2770; background: color-mix(in srgb, var(--fade) 38%, var(--table)); } #undo { --fade: var(--sand2); } #end { --fade: var(--me); }
   .side { display: block; } #board.near { clip-path: var(--clip); }
   #stop, #menu { position: absolute; z-index: 1; top: calc(8px + env(safe-area-inset-top)); right: calc(48px + env(safe-area-inset-right)); } #stop { right: calc(92px + env(safe-area-inset-right)); }
   #viewbtn { top: calc(8px + env(safe-area-inset-top)); right: calc(4px + env(safe-area-inset-right)); } #status { padding: 0; }

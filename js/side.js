@@ -24,13 +24,13 @@ function scatter() {
 }
 export function createSide(root) {
   const id = 'symbols-' + root.id;
-  root.insertAdjacentHTML('afterbegin', `<svg class="side" aria-hidden="true"><defs><pattern id="${id}" width="${W}" height="${H}" patternUnits="userSpaceOnUse">${scatter()}</pattern></defs><path class="shade"/><path fill="url(#${id})"/></svg>`);
+  root.insertAdjacentHTML('afterbegin', `<svg class="side" aria-hidden="true"><defs><pattern id="${id}" width="${W}" height="${H}" patternUnits="userSpaceOnUse">${scatter()}</pattern></defs><path fill="url(#${id})"/></svg>`);
   root.insertAdjacentHTML('beforeend', '<svg class="side line" aria-hidden="true"><path/></svg>');
-  const areas = root.querySelectorAll('.side:not(.line) > path'), line = root.querySelector('.line path');
+  const area = root.querySelector('.side > path'), line = root.querySelector('.line path');
   // Two points on the line, in screen pixels. Gives back where the line meets a height.
   return ([a, b]) => {
     const x = y => a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y), p = `${x(0)} 0L${x(innerHeight)} ${innerHeight}`;
-    areas.forEach(e => e.setAttribute('d', `M${p}H${innerWidth}V0z`)); line.setAttribute('d', `M${p}`);
+    area.setAttribute('d', `M${p}H${innerWidth}V0z`); line.setAttribute('d', `M${p}`);
     return x;
   };
 }
