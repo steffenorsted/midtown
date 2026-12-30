@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.2.3';
-import { think, LEVELS } from './bot.js?v=0.2.3';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.2.3';
-import { ICON_NAMES } from './icons.js?v=0.2.3';
-import { icon, cardArt } from './cards.js?v=0.2.3';
-import { createIntro } from './intro.js?v=0.2.3';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.2.3';
+import * as E from './engine.js?v=0.3.0';
+import { think, LEVELS } from './bot.js?v=0.3.0';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.3.0';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.3.0';
+import { icon, cardArt } from './cards.js?v=0.3.0';
+import { createIntro } from './intro.js?v=0.3.0';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.3.0';
 
-// Version 0.2 is one player against the computer. Set this to true to bring back tables for friends.
+// The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
 const SAVE = 2;                               // goes up when saved games from older rules can't be continued
 
@@ -325,7 +325,7 @@ function playerSheet(i) {
   });
 }
 function menuSheet() {
-  sheet('menu', `<h2>Midtown <span class="beta">Beta 0.2</span></h2><p>A game by Richard Hogan</p><button class="quiet" id="help">How to play</button><h3>Piece colours</h3>${picker('palette', Object.entries(PALETTES).map(([k, p]) => [k, p.name]), me.palette)}<h3>Sound</h3>${picker('sound', [[true, 'On'], [false, 'Off']], me.sound)}
+  sheet('menu', `<h2>Midtown <span class="beta">Beta 0.3</span></h2><p>A game by Richard Hogan</p><button class="quiet" id="help">How to play</button><h3>Piece colours</h3>${picker('palette', Object.entries(PALETTES).map(([k, p]) => [k, p.name]), me.palette)}<h3>Sound</h3>${picker('sound', [[true, 'On'], [false, 'Off']], me.sound)}
     ${doc?.room ? `<button class="quiet" id="invite">Copy the link to this table</button>` : ''}<button class="quiet" id="tostop">Restart or quit</button><button class="main" data-close>Keep playing</button>`, root => {
     onPick(root, (k, v) => { me[k] = k === 'sound' ? v === 'true' : v; save('me', me); if (k === 'palette' && PALETTES[v]) { board.setPalette(PALETTES[v]); hero.setPalette(PALETTES[v]); renderPlayers(); renderHand(); } });
     root.querySelector('#help').addEventListener('click', rulesSheet); root.querySelector('#tostop').addEventListener('click', stopSheet);
@@ -375,6 +375,7 @@ $('end').addEventListener('click', () => { if (myTurn() && E.canEnd(doc.game)) f
 $('menu').addEventListener('click', menuSheet); $('stop').addEventListener('click', stopSheet);
 $('players').addEventListener('click', e => { const b = e.target.closest('.player'); if (b) playerSheet(+b.dataset.i); });
 $('viewbtn').addEventListener('click', () => { above = !above; board.lookTo(above ? { yaw: Math.round(board.view.yaw / (Math.PI / 2)) * Math.PI / 2, pitch: 0.001, zoom: 1, x: 0, y: 0 } : { yaw: board.facing(), pitch: 0.5, zoom: 1, x: 0, y: 0 }); $('viewbtn').setAttribute('aria-label', above ? 'Look from the side' : 'Look from above'); });
+$('logo').innerHTML = `<svg viewBox="0 0 ${LOGO.w} ${LOGO.h}" aria-hidden="true"><path fill-rule="evenodd" d="${LOGO.d}"/></svg>`;
 $('solo').addEventListener('click', soloSheet);
 $('friends').hidden = !FRIENDS; $('friends').addEventListener('click', friendsSheet);
 $('rules').addEventListener('click', () => intro.open());

@@ -13,5 +13,5 @@ for name in FILES:
 html = re.sub(r"\?v=[\d.]+", '', (root / 'index.html').read_text())
 html = re.sub(r'<(?:meta (?:property="og|name="(?:apple|mobile)-)|link rel="(?:manifest|icon|preload))[^\n]*\n', '', html)
 html = html.replace('<title>Midtown</title>', '''<title>Midtown</title>
-<meta name="claude:search" content="A playable version of the strategy board game Midtown, by Richard Hogan. One player against one to three computer opponents on a 3D city board. You play district cards to place parks, blocks and towers, enclose rival buildings and launch alien invasions. Opens with a six-slide introduction. Beta 0.2.">''')
+<meta name="claude:search" content="A playable version of the strategy board game Midtown, by Richard Hogan. One player against one to three computer opponents on a 3D city board. You play district cards to place parks, blocks and towers, enclose rival buildings and launch alien invasions. Opens with a six-slide introduction. Beta 0.3.">''')
 (out / 'index.html').write_text(html)

@@ -1,8 +1,8 @@
 // The table: a 3D copy of the printed board and the wooden pieces. It draws a game state and reports taps;
 // it knows nothing about turns or cards.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAPS } from './engine.js?v=0.2.3';
-import { ICONS, ICON_NAMES } from './icons.js?v=0.2.3';
+import { MAPS } from './engine.js?v=0.3.0';
+import { ICONS, ICON_NAMES, LOGO } from './icons.js?v=0.3.0';
 
 export const PALETTES = {
   wood: { name: 'Painted wood', colors: ['#e6a038', '#26467a', '#8d469c', '#2b918c'], park: '#0f8463' },
@@ -31,11 +31,9 @@ function boardArt(L) {
   g.strokeStyle = '#e9d44a'; g.lineWidth = 0.02; const m1 = town + FRAME * 0.55; g.strokeRect(-m1, -m1, 2 * m1, 2 * m1);
   g.lineWidth = 0.05; g.strokeRect(-town, -town, 2 * town, 2 * town);
   g.save(); g.translate(-(town + FRAME * 0.55), 0); g.rotate(Math.PI / 2);
-  // Safari's engine garbles letters set at a fraction of a pixel, so text is set large and scaled down.
-  g.scale(0.01, 0.01); g.font = `400 ${FRAME * 62}px "Josefin Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const letters = [...'MIDTOWN'], widths = letters.map(l => g.measureText(l).width + 9), tw = widths.reduce((a, b) => a + b);
-  rect(-tw / 2 - 15, -5, tw / 2 + 15, 5, '#1f5296'); g.fillStyle = '#f2e27a';
-  letters.reduce((x, l, i) => { g.fillText(l, x + widths[i] / 2, FRAME * 5); return x + widths[i]; }, -tw / 2); g.restore();
+  const lw = FRAME * 0.58 / LOGO.h * LOGO.w, ls = lw / LOGO.w; // the logo sits on the yellow line, which stops on both sides of it
+  rect(-lw / 2 - 0.16, -0.05, lw / 2 + 0.16, 0.05, '#1f5296');
+  g.scale(ls, ls); g.translate(-LOGO.w / 2, -LOGO.h / 2); g.fillStyle = '#fff'; g.fill(new Path2D(LOGO.d), 'evenodd'); g.restore();
 
   // Streets, then districts on top of them.
   rect(-town, -town, town, town, '#a99e9d');
@@ -80,9 +78,6 @@ function boardArt(L) {
     }
   }
 
-  // The half map gets a dark rim where it is cut, so it reads as the end of the board.
-  if (L.name === 'half') rect(-0.07, -half, 0, half, '#4b3d34');
-
   // Building plots with their symbols, and the point value in the middle of every four.
   for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
     const x = pos[c], z = pos[r], d = map.d[r * size + c], icon = ICONS[ICON_NAMES[d]];
@@ -90,6 +85,7 @@ function boardArt(L) {
     g.save(); g.translate(x, z); if (L.turned) g.rotate(Math.PI / 2); const s = 0.46 / 31; g.scale(s, s); g.translate(-icon.w / 2, -icon.h / 2);
     g.strokeStyle = '#4d4743'; g.lineWidth = 1.3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(icon.d)); g.restore();
   }
+  // Safari's engine garbles letters set at a fraction of a pixel, so text is set large and scaled down.
   g.font = '400 25px "Josefin Sans"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#8d8077';
   const step = [[0, 1], [2, 3], [4, 5], [6, 7]];
   for (const [a, b] of step) for (const [c, e] of step) {

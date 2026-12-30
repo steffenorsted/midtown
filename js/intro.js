@@ -1,8 +1,8 @@
 // The introduction: six slides that show the rules happening on a real board.
-import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.2.3';
-import { ICON_NAMES } from './icons.js?v=0.2.3';
-import { icon, cardArt } from './cards.js?v=0.2.3';
-import { createBoard } from './board3d.js?v=0.2.3';
+import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.3.0';
+import { ICON_NAMES } from './icons.js?v=0.3.0';
+import { icon, cardArt } from './cards.js?v=0.3.0';
+import { createBoard } from './board3d.js?v=0.3.0';
 
 // Rows and columns on the half map. You are player 0, the rival is player 1.
 const at = (r, c) => r * 4 + c;
@@ -57,7 +57,7 @@ export function createIntro(root, { palette, done }) {
     root.dataset.slide = n + 1;
     q('.words').querySelectorAll('article').forEach((a, k) => a.classList.toggle('on', k === n));
     q('.dots').innerHTML = SLIDES.map((_, k) => `<i${k === n ? ' class="on"' : ''}></i>`).join('');
-    q('#back').style.visibility = n ? '' : 'hidden'; q('#next').textContent = n === SLIDES.length - 1 ? 'Start playing' : 'Next';
+    q('#back').style.visibility = n ? '' : 'hidden'; q('#skip').style.visibility = n < SLIDES.length - 1 ? '' : 'hidden'; q('#next').textContent = n === SLIDES.length - 1 ? 'Start playing' : 'Next';
     overlay.innerHTML = slide.overlay?.() || ''; canvas.style.visibility = slide.frames ? '' : 'hidden';
     if (!slide.frames) return;
     const first = calm.matches ? slide.rest || 0 : 0;
