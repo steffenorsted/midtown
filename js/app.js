@@ -1,13 +1,13 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.2';
-import { think, LEVELS } from './bot.js?v=0.2';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.2';
-import { ICON_NAMES } from './icons.js?v=0.2';
-import { icon, cardArt } from './cards.js?v=0.2';
-import { createIntro } from './intro.js?v=0.2';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.2';
+import * as E from './engine.js?v=0.2.1';
+import { think, LEVELS } from './bot.js?v=0.2.1';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.2.1';
+import { ICON_NAMES } from './icons.js?v=0.2.1';
+import { icon, cardArt } from './cards.js?v=0.2.1';
+import { createIntro } from './intro.js?v=0.2.1';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.2.1';
 
 // Version 0.2 is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -374,7 +374,7 @@ function followLink() {
 }
 addEventListener('hashchange', followLink);
 
-await Promise.all([300, 400].map(w => document.fonts.load(`${w} 20px "Josefin Sans"`).catch(() => {})));
+await Promise.all(['300 20px "Josefin Sans"', '400 20px "Josefin Sans"', '400 17px "Nunito Sans"'].map(f => document.fonts.load(f).catch(() => {})));
 try {
   board = createBoard($('board'), { onTap: tapped }); hero = createBoard($('hero'), { still: true, fixed: true });
   board.setPalette(PALETTES[me.palette] || PALETTES.wood); hero.setPalette(PALETTES[me.palette] || PALETTES.wood);

@@ -1,8 +1,8 @@
 // The introduction: six slides that show the rules happening on a real board.
-import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.2';
-import { ICON_NAMES } from './icons.js?v=0.2';
-import { icon, cardArt } from './cards.js?v=0.2';
-import { createBoard } from './board3d.js?v=0.2';
+import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.2.1';
+import { ICON_NAMES } from './icons.js?v=0.2.1';
+import { icon, cardArt } from './cards.js?v=0.2.1';
+import { createBoard } from './board3d.js?v=0.2.1';
 
 // Rows and columns on the half map. You are player 0, the rival is player 1.
 const at = (r, c) => r * 4 + c;
@@ -37,6 +37,8 @@ const SLIDES = [
 export function createIntro(root, { palette, done }) {
   const q = s => root.querySelector(s), canvas = q('canvas'), overlay = q('.overlay'), calm = matchMedia('(prefers-reduced-motion: reduce)');
   let board, n = 0, timer;
+  // Every text sits in the same spot, so the box is always as tall as the longest one and the buttons never move.
+  q('.words').innerHTML = SLIDES.map(s => `<article><h2>${s.title}</h2><p>${s.text}</p></article>`).join('');
 
   function step(slide, f, animate) {
     const s = slide.frames[f];
@@ -53,7 +55,7 @@ export function createIntro(root, { palette, done }) {
   function show(i) {
     clearTimeout(timer); n = Math.max(0, Math.min(SLIDES.length - 1, i)); const slide = SLIDES[n];
     root.dataset.slide = n + 1;
-    q('h2').textContent = slide.title; q('.words p').textContent = slide.text;
+    q('.words').querySelectorAll('article').forEach((a, k) => a.classList.toggle('on', k === n));
     q('.dots').innerHTML = SLIDES.map((_, k) => `<i${k === n ? ' class="on"' : ''}></i>`).join('');
     q('#back').style.visibility = n ? '' : 'hidden'; q('#next').textContent = n === SLIDES.length - 1 ? 'Start playing' : 'Next';
     overlay.innerHTML = slide.overlay?.() || ''; canvas.style.visibility = slide.frames ? '' : 'hidden';
