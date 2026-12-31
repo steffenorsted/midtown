@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.1';
-import { think, LEVELS } from './bot.js?v=0.4.1';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.1';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.1';
-import { icon, cardArt } from './cards.js?v=0.4.1';
-import { createSide } from './side.js?v=0.4.1';
-import { CHANGES } from './changes.js?v=0.4.1';
-import { createIntro } from './intro.js?v=0.4.1';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.1';
+import * as E from './engine.js?v=0.4.2';
+import { think, LEVELS } from './bot.js?v=0.4.2';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.2';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.2';
+import { icon, cardArt } from './cards.js?v=0.4.2';
+import { createSide } from './side.js?v=0.4.2';
+import { CHANGES } from './changes.js?v=0.4.2';
+import { createIntro } from './intro.js?v=0.4.2';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.2';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -334,8 +334,8 @@ function stopSheet() {
   });
 }
 function playerSheet(i) {
-  const p = doc.players[i], g = doc.game, s = seat(), human = !p.bot;
-  sheet('player', `<h2>${esc(i === s ? 'You' : p.name)}</h2><p>${COLOR_NAMES[i]}${p.bot ? `, computer (${LEVELS[p.bot].toLowerCase()})` : ''}. ${E.scores(g)[i]} points, ${g.blocks[i]} blocks left.</p>
+  const p = doc.players[i], g = doc.game, s = seat(), human = !p.bot, ufos = g.hands[i].filter(k => k === E.ALIEN).length;
+  sheet('player', `<h2>${esc(i === s ? 'You' : p.name)}</h2><p>${COLOR_NAMES[i]}${p.bot ? `, computer (${LEVELS[p.bot].toLowerCase()})` : ''}. ${E.scores(g)[i]} points, ${g.blocks[i]} blocks left.</p>${ufos ? `<p class="holds">${icon('alien', 'class="ufo"')}${i === s ? 'You have' : esc(p.name) + ' has'} ${ufos > 1 ? ufos + ' UFO cards' : 'a UFO card'}.</p>` : ''}
     ${human && doc.room && s >= 0 && i !== s && !p.auto ? `<p class="muted">If ${esc(p.name)} has left, the computer can take over. They can step back in at any time.</p><button class="main" id="auto">Let the computer play for ${esc(p.name)}</button>` : ''}
     ${p.auto && i === s ? '<button class="main" id="back">Take my seat back</button>' : ''}<button class="quiet" data-close>Close</button>`, root => {
     root.querySelector('#auto')?.addEventListener('click', () => { closeSheet(); commit(d => { d.players[i].auto = true; d.undo = null; }); });

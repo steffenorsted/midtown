@@ -34,7 +34,9 @@ button:disabled { opacity: .38; cursor: default; }
 .player .left { font-size: 13px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
 .player .left svg { width: 13px; height: 13px; fill: currentColor; }
 .player { position: relative; } .has-ufo { z-index: 1; }
-.player .ufo { position: absolute; right: -4px; top: -7px; width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: var(--ink); fill: none; stroke: #fff; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; box-shadow: 0 0 0 2px var(--table); }
+.player .ufo { position: absolute; right: -4px; top: -7px; }
+.ufo { width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: var(--ink); fill: none; stroke: #fff; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; box-shadow: 0 0 0 2px var(--table); }
+.holds { display: flex; align-items: center; gap: 10px; font-weight: 650; } .holds .ufo { flex: none; }
 .has-ufo .n { padding-right: 14px; }
 #status svg { width: 1.2em; height: 1.2em; margin-right: .4em; vertical-align: -.22em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .player.off .n::after { content: " (away)"; }
