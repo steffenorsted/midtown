@@ -2,7 +2,7 @@
 export const CHANGES = [
   ['0.4', [
     'See which players hold an alien card: a UFO shows in their box at the top.',
-    'Opponents\' moves are easier to follow. The line above your cards says what they do, and an outline marks the space before the piece lands. The outlines stay until your next move. A dashed one means a building was taken away.',
+    'Opponents\' moves are easier to follow. The line above your cards says what they do, and a soft glow in their colour marks the space before the piece lands. The glow stays until your next move, also where a building was taken away.',
     'Tap the Beta label to read this list.',
   ]],
   ['0.3', [

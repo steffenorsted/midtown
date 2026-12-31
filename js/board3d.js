@@ -1,8 +1,8 @@
 // The table: a 3D copy of the printed board and the wooden pieces. It draws a game state and reports taps;
 // it knows nothing about turns or cards.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAPS } from './engine.js?v=0.4.0';
-import { ICONS, ICON_NAMES, LOGO } from './icons.js?v=0.4.0';
+import { MAPS } from './engine.js?v=0.4.1';
+import { ICONS, ICON_NAMES, LOGO } from './icons.js?v=0.4.1';
 
 export const PALETTES = {
   wood: { name: 'Painted wood', colors: ['#e6a038', '#26467a', '#8d469c', '#2b918c'], park: '#0f8463' },
@@ -146,6 +146,7 @@ export function createBoard(canvas, { onTap, onEdge, still = false, fixed = fals
     ship: new THREE.LatheGeometry([[0, 0], [.14, .015], [.28, .075], [.36, .145], [.375, .165], [.36, .185], [.27, .265], [.14, .325], [0, .345]].map(p => new THREE.Vector2(...p)), 40),
     band: new THREE.TorusGeometry(0.366, 0.021, 8, 40).rotateX(Math.PI / 2),
     glow: new THREE.PlaneGeometry(0.82, 0.82).rotateX(-Math.PI / 2),
+    halo: new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2),
   };
   const metal = new THREE.MeshStandardMaterial({ color: '#d3d5d7', metalness: 0.45, roughness: 0.26, envMapIntensity: 2.4 });
   const parkSide = new THREE.MeshStandardMaterial({ color: '#8d8374', roughness: 0.9 });
@@ -245,25 +246,30 @@ export function createBoard(canvas, { onTap, onEdge, still = false, fixed = fals
     }
     invalidate();
   }
-  // Outlines on spaces the others changed. gone: a building was taken away there.
-  const rings = new Map();
-  function ring(col, gone) {
-    const key = col + gone;
-    if (!rings.has(key)) {
-      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
-      if (gone) g.setLineDash([20, 13]);
-      for (const [c, w] of [['#fff', 20], [col, 11]]) { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(12, 12, 104, 104); }
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-      rings.set(key, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+  // A soft glow on the board around the spaces the others changed. It lies under the pieces, so nothing covers them.
+  const halos = new Map(), HALO = 1.5, FIELD = 0.8;       // the glow's width and the space inside it, in spaces
+  function halo(col) {
+    if (!halos.has(col)) {
+      const N = 192, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
+      const img = g.createImageData(N, N), rgb = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16)), reach = (HALO - FIELD) / 2, r = 0.08;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const [dx, dy] = [x, y].map(v => Math.abs((v + 0.5) / N - 0.5) * HALO - FIELD / 2 + r);
+        const d = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r;   // distance to the edge of the space
+        const t = Math.max(0, 1 - Math.max(d, 0) / reach);
+        img.data.set([...rgb, 255 * 0.66 * (d < 0 ? Math.max(0, 1 + d / 0.05) : t * t)], (y * N + x) * 4);
+      }
+      g.putImageData(img, 0, 0);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      halos.set(col, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
     }
-    return rings.get(key);
+    return halos.get(col);
   }
   function trace(spots) {
     traces.clear(); const now = new Set();
-    for (const { c, color, gone = false } of spots) {
-      const [x, z] = spot(c), m = new THREE.Mesh(geo.glow, ring(color, gone)), key = c + color + gone; now.add(key);
-      m.position.set(x, top(c) + 0.016, z); m.renderOrder = 3; traces.add(m);
-      if (!traced.has(key)) tween(260, 0, t => m.scale.setScalar(1.7 - 0.7 * t));   // closes in on the space, to catch the eye
+    for (const { c, color } of spots) {
+      const [x, z] = spot(c), m = new THREE.Mesh(geo.halo, halo(color)), key = c + color; now.add(key);
+      m.position.set(x, 0.008, z); m.renderOrder = 1; traces.add(m);
+      if (!traced.has(key)) tween(260, 0, t => m.scale.setScalar(0.7 + 0.3 * t));   // spreads from the space, to catch the eye
     }
     traced = now; invalidate();
   }

@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.0';
-import { think, LEVELS } from './bot.js?v=0.4.0';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.0';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.0';
-import { icon, cardArt } from './cards.js?v=0.4.0';
-import { createSide } from './side.js?v=0.4.0';
-import { CHANGES } from './changes.js?v=0.4.0';
-import { createIntro } from './intro.js?v=0.4.0';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.0';
+import * as E from './engine.js?v=0.4.1';
+import { think, LEVELS } from './bot.js?v=0.4.1';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.1';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.1';
+import { icon, cardArt } from './cards.js?v=0.4.1';
+import { createSide } from './side.js?v=0.4.1';
+import { CHANGES } from './changes.js?v=0.4.1';
+import { createIntro } from './intro.js?v=0.4.1';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.1';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -81,7 +81,7 @@ function driver() {
   const p = doc.players.find(x => !isBot(x) && (x.id === me.id || now - (seen.get(x.id) || 0) < 20000));
   return p?.id === me.id;
 }
-// What the others did since your last move: outlines on the board, and the move being made right now in words.
+// What the others did since your last move: glows on the board, and the move being made right now in words.
 const trail = new Map(); let doing = null;
 const deed = (m, d) => ({ start: 'places the first park', park: `places a park in ${d}`, block: `builds in ${d}`, tower: `makes a tower in ${d}`, ship: 'lands a spaceship', lift: 'sends a spaceship home', toss: 'swaps a card' })[m.t];
 let thinking = false, deal = 0; // deal: counts new games, so a computer move thought out for an old one is dropped
@@ -101,7 +101,7 @@ async function drive() {
       renderHand();
       await wait(450 * pace);
       if (!same()) return;
-      for (const c of E.victims(doc.game, m)) trail.set(c, { c, color: colors()[by], gone: true });
+      for (const c of E.victims(doc.game, m)) trail.set(c, { c, color: colors()[by] });
       commit(d => { d.undo = null; E.play(d.game, m); }); rev = doc.rev;
       await wait((m.t === 'ship' || doc.game.last.fallen.length ? 1500 : 800) * pace);
     }
