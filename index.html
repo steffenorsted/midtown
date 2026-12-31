@@ -8,13 +8,13 @@
 <meta name="theme-color" content="#f1efec">
 <meta property="og:title" content="Midtown">
 <meta property="og:description" content="Build, destroy and dodge aliens. A game by Richard Hogan.">
-<meta property="og:image" content="https://steffenorsted.github.io/midtown/share.jpg?v=0.2.3">
+<meta property="og:image" content="https://steffenorsted.github.io/midtown/share.jpg?v=0.3.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.png?v=0.2.3"><link rel="apple-touch-icon" href="icon.png?v=0.2.3">
+<link rel="icon" href="icon.png?v=0.3.0"><link rel="apple-touch-icon" href="icon.png?v=0.3.0">
 <link rel="preload" href="fonts/josefin-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=0.2.3">
+<link rel="stylesheet" href="style.css?v=0.3.0">
 </head>
 <body>
 <main id="game">
@@ -27,7 +27,7 @@
     <canvas id="board" aria-label="Game board"></canvas>
     <div id="floats" aria-hidden="true"></div>
     <p id="toast" role="status"></p>
-    <span class="beta">Beta</span>
+    <span class="beta">Beta 0.3</span>
   </section>
   <footer id="panel">
     <p id="status" aria-live="polite"></p>
@@ -39,9 +39,9 @@
 </main>
 
 <section id="home">
-  <span class="ribbon">Beta 0.2</span>
+  <span class="ribbon">Beta 0.3</span>
   <div class="poster">
-    <h1>MIDTOWN</h1>
+    <h1 id="logo" aria-label="Midtown"></h1>
     <p>Build, destroy and dodge aliens</p>
     <p class="by">A game by Richard Hogan</p>
   </div>
@@ -51,21 +51,20 @@
     <button id="solo" class="main">Play against the computer</button>
     <button id="friends" class="main second">Play with friends</button>
     <button id="rules" class="quiet">How to play</button>
-    <small>Non-commercial beta version</small>
+    <small>Non-commercial beta version. For test purposes only.</small>
   </nav>
 </section>
 
 <section id="intro" hidden aria-label="Introduction">
-  <span class="ribbon">Beta 0.2</span>
-  <button id="skip">Skip</button>
+  <span class="ribbon">Beta 0.3</span>
   <div class="scene"><canvas aria-hidden="true"></canvas><div class="overlay"></div></div>
   <div class="words" aria-live="polite"></div>
   <div class="dots" aria-hidden="true"></div>
-  <div class="row"><button id="back" class="quiet">Back</button><button id="next" class="main">Next</button></div>
+  <div class="row"><button id="back" class="quiet">Back</button><button id="skip">Skip</button><button id="next" class="main">Next</button></div>
 </section>
 
 <dialog id="sheet"><div id="sheetbody"></div></dialog>
 <noscript>Midtown needs JavaScript to run.</noscript>
-<script type="module" src="js/app.js?v=0.2.3"></script>
+<script type="module" src="js/app.js?v=0.3.0"></script>
 </body>
 </html>

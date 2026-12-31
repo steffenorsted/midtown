@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, play, endTurn, movesFor, legalMoves, actionsLeft, canEnd, victims, scores, MAPS, DECK, WILD, ALIEN } from '../js/engine.js';
+import { newGame, widen, play, endTurn, movesFor, legalMoves, actionsLeft, canEnd, victims, scores, MAPS, DECK, WILD, ALIEN } from '../js/engine.js';
 
 // A 3-player game on the full map, at player 0's turn, with an empty board and one park at row 3, column 3.
 const at = (r, c) => r * 8 + c;
@@ -12,10 +12,16 @@ function board(pieces = [], hand = [4, 4, 4]) {
 const block = (r, c) => ({ t: 'block', c: at(r, c), k: 4 }), tower = (r, c) => ({ t: 'tower', c: at(r, c), k: 4 });
 const count = (map, d) => MAPS[map].d.filter(x => x === d).length;
 
-test('maps: 16 spaces per district on the full map, 8 on the half map for two players', () => {
+test('maps: 16 spaces per district on the full map, 8 on the half map; every game uses the full one', () => {
   assert.deepEqual([0, 1, 2, 3].map(d => count('full', d)), [16, 16, 16, 16]);
   assert.deepEqual([0, 1, 2, 3].map(d => count('half', d)), [8, 8, 8, 8]);
-  assert.deepEqual([2, 3, 4].map(n => newGame(n).map), ['half', 'full', 'full']);
+  assert.deepEqual([2, 3, 4].map(n => newGame(n).map), ['full', 'full', 'full']);
+});
+test('a saved game from the half map carries on in the left half of the full one', () => {
+  const s = newGame(2), n = v => Array(32).fill(v); Object.assign(s, { map: 'half', park: n(0), own: n(-1), h: n(0), ship: n(-1) });
+  s.own[2 * 4 + 3] = 1; s.h[2 * 4 + 3] = 2; s.park[7 * 4] = 1;
+  const w = widen(s); assert.equal(w.own[2 * 8 + 3], 1); assert.equal(w.h[2 * 8 + 3], 2); assert.equal(w.park[56], 1);
+  assert.equal(w.own.filter(o => o >= 0).length, 1); assert.deepEqual(scores(w), scores(s)); assert.equal(widen(w), w); assert.equal(widen(null), null);
 });
 test('setup: 12 blocks each, 10 with four players', () => {
   assert.deepEqual([2, 3, 4].map(n => newGame(n).blocks[0]), [12, 12, 10]);

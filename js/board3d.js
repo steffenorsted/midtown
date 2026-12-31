@@ -1,8 +1,8 @@
 // The table: a 3D copy of the printed board and the wooden pieces. It draws a game state and reports taps;
 // it knows nothing about turns or cards.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAPS } from './engine.js?v=0.2.3';
-import { ICONS, ICON_NAMES } from './icons.js?v=0.2.3';
+import { MAPS } from './engine.js?v=0.3.0';
+import { ICONS, ICON_NAMES, LOGO } from './icons.js?v=0.3.0';
 
 export const PALETTES = {
   wood: { name: 'Painted wood', colors: ['#e6a038', '#26467a', '#8d469c', '#2b918c'], park: '#0f8463' },
@@ -31,11 +31,9 @@ function boardArt(L) {
   g.strokeStyle = '#e9d44a'; g.lineWidth = 0.02; const m1 = town + FRAME * 0.55; g.strokeRect(-m1, -m1, 2 * m1, 2 * m1);
   g.lineWidth = 0.05; g.strokeRect(-town, -town, 2 * town, 2 * town);
   g.save(); g.translate(-(town + FRAME * 0.55), 0); g.rotate(Math.PI / 2);
-  // Safari's engine garbles letters set at a fraction of a pixel, so text is set large and scaled down.
-  g.scale(0.01, 0.01); g.font = `400 ${FRAME * 62}px "Josefin Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const letters = [...'MIDTOWN'], widths = letters.map(l => g.measureText(l).width + 9), tw = widths.reduce((a, b) => a + b);
-  rect(-tw / 2 - 15, -5, tw / 2 + 15, 5, '#1f5296'); g.fillStyle = '#f2e27a';
-  letters.reduce((x, l, i) => { g.fillText(l, x + widths[i] / 2, FRAME * 5); return x + widths[i]; }, -tw / 2); g.restore();
+  const lw = FRAME * 0.58 / LOGO.h * LOGO.w, ls = lw / LOGO.w; // the logo sits on the yellow line, which stops on both sides of it
+  rect(-lw / 2 - 0.16, -0.05, lw / 2 + 0.16, 0.05, '#1f5296');
+  g.scale(ls, ls); g.translate(-LOGO.w / 2, -LOGO.h / 2); g.fillStyle = '#ffd400'; g.fill(new Path2D(LOGO.d), 'evenodd'); g.restore();
 
   // Streets, then districts on top of them.
   rect(-town, -town, town, town, '#a99e9d');
@@ -80,9 +78,6 @@ function boardArt(L) {
     }
   }
 
-  // The half map gets a dark rim where it is cut, so it reads as the end of the board.
-  if (L.name === 'half') rect(-0.07, -half, 0, half, '#4b3d34');
-
   // Building plots with their symbols, and the point value in the middle of every four.
   for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
     const x = pos[c], z = pos[r], d = map.d[r * size + c], icon = ICONS[ICON_NAMES[d]];
@@ -90,6 +85,7 @@ function boardArt(L) {
     g.save(); g.translate(x, z); if (L.turned) g.rotate(Math.PI / 2); const s = 0.46 / 31; g.scale(s, s); g.translate(-icon.w / 2, -icon.h / 2);
     g.strokeStyle = '#4d4743'; g.lineWidth = 1.3; g.lineJoin = g.lineCap = 'round'; g.stroke(new Path2D(icon.d)); g.restore();
   }
+  // Safari's engine garbles letters set at a fraction of a pixel, so text is set large and scaled down.
   g.font = '400 25px "Josefin Sans"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#8d8077';
   const step = [[0, 1], [2, 3], [4, 5], [6, 7]];
   for (const [a, b] of step) for (const [c, e] of step) {
@@ -130,7 +126,7 @@ function prism(pts, h, upright) {
 }
 const square = s => [[-s / 2, -s / 2], [s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2]];
 
-export function createBoard(canvas, { onTap, still = false, fixed = false } = {}) {
+export function createBoard(canvas, { onTap, onEdge, still = false, fixed = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -181,6 +177,7 @@ export function createBoard(canvas, { onTap, still = false, fixed = false } = {}
     if (L?.name === name) return;
     L = layout(name);
     for (const p of pieces.values()) scene.remove(p); pieces.clear(); last = null;
+    touched = false; Object.assign(view, { zoom: 1, x: 0, y: 0 });
     paintBoard(); home();
   }
   function paintBoard() {
@@ -262,6 +259,9 @@ export function createBoard(canvas, { onTap, still = false, fixed = false } = {}
     if (!touched) view.yaw = fixed ? view.yaw : facing();
     const turned = Math.abs(Math.sin(view.yaw)) > 0.7;
     if (L && !touched && L.turned !== turned) { L.turned = turned; paintBoard(); }
+    if (onEdge && L && (touched || view.zoom > 1)) {           // the cut edge is that of the board at rest, also while you look closer
+      const now = { ...view }; Object.assign(view, { yaw: L.turned ? -Math.PI / 2 : 0, zoom: 1, x: 0, y: 0 }); frame(); Object.assign(view, now);
+    }
     frame();
   }
   const v3 = new THREE.Vector3();
@@ -283,6 +283,11 @@ export function createBoard(canvas, { onTap, still = false, fixed = false } = {}
     // Zoom and pan happen on the picture, so the board keeps its perspective while you look closer.
     e[0] *= z; e[5] *= z; e[8] -= view.x; e[9] += shift * z - view.y;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    canvas.classList.toggle('near', z > 1);
+    // Tells where the half map is cut, as two points in the picture, or null when nothing is cut on the right.
+    if (onEdge && z === 1 && (hx === hz || Math.abs(Math.sin(2 * view.yaw)) < 0.04)) {
+      onEdge(hx === hz || Math.cos(view.yaw) < 0.9 ? null : [-hz, hz].map(d => { v3.set(hx, 0, d).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H }; }));
+    }
     invalidate();
   }
   function resize() {
@@ -291,10 +296,25 @@ export function createBoard(canvas, { onTap, still = false, fixed = false } = {}
   }
   const watch = new ResizeObserver(resize); watch.observe(canvas);
   const screen = (i, y = top(i)) => { const [x, z] = spot(i); v3.set(x, y, z).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H }; };
-  // Moves a space to the middle of the picture, up close.
-  function focus(i, zoom) {
-    Object.assign(view, { zoom: 1, x: 0, y: 0 }); frame(); if (!W) return;
-    const p = screen(i, 0.2); Object.assign(view, { zoom, x: (1 - p.x / W * 2) * zoom, y: (p.y / H * 2 - 1) * zoom }); frame();
+  // Looks at some spaces as closely as possible, up to a zoom, with all of them and what stands on them in the picture.
+  // right gives how far the picture reaches at a height, for when something covers its right side.
+  function focus(cells, most = 1, right = () => W) {
+    if (!cells?.length || !W) { Object.assign(view, { zoom: 1, x: 0, y: 0 }); frame(); return; }
+    const box = () => {
+      const b = [1e9, -1e9, 1e9, -1e9];
+      for (const i of cells) { const [cx, cz] = spot(i); for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) for (const y of [0, 0.85]) {
+        v3.set(cx + x, y, cz + z).project(camera); const px = (v3.x + 1) / 2 * W, py = (1 - v3.y) / 2 * H;
+        b[0] = Math.min(b[0], px); b[1] = Math.max(b[1], px); b[2] = Math.min(b[2], py); b[3] = Math.max(b[3], py);
+      } }
+      return b;
+    };
+    const edge = b => Math.min(right(Math.max(0, b[2])), right(Math.min(H, b[3])));
+    for (let zoom = most; ; zoom -= 0.05) {
+      zoom = Math.max(1, zoom); Object.assign(view, { zoom, x: 0, y: 0 }); frame();
+      let b = box(); const dy = H / 2 - (b[2] + b[3]) / 2; b[2] += dy; b[3] += dy;
+      view.x = (edge(b) - b[0] - b[1]) / W; view.y = -dy / H * 2; frame(); b = box();
+      if (zoom === 1 || (b[0] > 10 && b[1] < edge(b) - 14 && b[2] > 10 && b[3] < H - 6)) return;
+    }
   }
   const lookTo = (to, ms = 450) => { const a = { ...view }; tween(ms, 0, t => { for (const k in to) view[k] = a[k] + (to[k] - a[k]) * t; frame(); }); };
 

@@ -13,7 +13,8 @@ export const PARK_TILES = 15;
 const TOSSED = -1;
 
 // ---------- The two city maps ----------
-// The full map is 8 x 8. Two players use half of it, cut along the park strip, which leaves 8 spaces per district.
+// The full map is 8 x 8. Every game uses the whole map. The rule sheet gives two players
+// half of it, cut along the park strip; Steffen chose the whole board, and the introduction still shows its examples on the half.
 function makeMap(w, h, districtAt) {
   const d = [], near = [], hood = [];
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
@@ -44,7 +45,7 @@ function newDeck(rnd) {
   return deck;
 }
 export function newGame(n, rnd = Math.random) {
-  const map = n === 2 ? 'half' : 'full', cells = MAPS[map].d.length, fill = v => Array(cells).fill(v), deck = newDeck(rnd);
+  const map = 'full', cells = MAPS[map].d.length, fill = v => Array(cells).fill(v), deck = newDeck(rnd);
   const s = {
     phase: 'park', n, map, open: deck.pop(),                        // open: the card that decides where the first park goes
     park: fill(0), own: fill(-1), h: fill(0), ship: fill(-1),       // h: 0 empty, 1 block, 2 tower
@@ -54,6 +55,12 @@ export function newGame(n, rnd = Math.random) {
   };
   s.turn = s.first;
   return s;
+}
+// A game that was started on the half map carries on in the left half of the whole one.
+export function widen(s) {
+  if (s?.map !== 'half') return s;
+  const put = (a, v) => Array.from({ length: 64 }, (_, i) => i % 8 < 4 ? a[Math.floor(i / 8) * 4 + i % 8] : v);
+  return { ...s, map: 'full', park: put(s.park, 0), own: put(s.own, -1), h: put(s.h, 0), ship: put(s.ship, -1), last: null };
 }
 export const copy = s => ({
   ...s, park: s.park.slice(), own: s.own.slice(), h: s.h.slice(), ship: s.ship.slice(), blocks: s.blocks.slice(),
