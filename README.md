@@ -1,6 +1,6 @@
 # Midtown
 
-Version 0.3, beta. A phone version of the board game Midtown: one player against one to three computer opponents.
+Version 0.4, beta. A phone version of the board game Midtown: one player against one to three computer opponents.
 
 A game by Richard Hogan. Game design, card art and symbols © Richard Hogan. This is a non-commercial beta version, for test purposes only.
 
@@ -14,7 +14,7 @@ It is a plain web page with no build step and no server of its own.
 - `js/side.js` draws the dark line beside the board (along its cut edge in the introduction) and the district symbols beyond it.
 - `js/net.js` connects phones so friends can share a table. It is switched off with `FRIENDS` in `js/app.js`.
 - The `?v=` in the script addresses makes phones fetch new files together. Change it everywhere when you publish a new version.
-- Each merge into `main` adds 0.1 to the version: the "Beta" labels in `index.html`, `js/app.js` and `tools/artifact.py`, the `?v=` addresses and `package.json`.
+- Each merge into `main` adds 0.1 to the version: the "Beta" labels in `index.html`, `js/app.js` and `tools/artifact.py`, the `?v=` addresses and `package.json`. Add what changed to `js/changes.js`, the list the Beta label opens.
 - `python3 tools/artifact.py .artifact` makes the copy that runs as a Claude artifact.
 - Run the rules tests with `npm test`. To try it locally, serve the folder with any web server.
 

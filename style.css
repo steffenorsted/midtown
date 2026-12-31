@@ -33,6 +33,9 @@ button:disabled { opacity: .38; cursor: default; }
 .player .s { display: flex; align-items: baseline; gap: 7px; font-weight: 750; font-size: 20px; }
 .player .left { font-size: 13px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
 .player .left svg { width: 13px; height: 13px; fill: currentColor; }
+.player { position: relative; } .player .ufo { position: absolute; right: 7px; top: 5px; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.has-ufo .n { padding-right: 20px; }
+#status svg { width: 1.2em; height: 1.2em; margin-right: .4em; vertical-align: -.22em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .player.off .n::after { content: " (away)"; }
 #table { position: relative; }
 #board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -82,16 +85,17 @@ button:disabled { opacity: .38; cursor: default; }
 @media (max-height: 640px) and (orientation: portrait) { #hand { grid-template-columns: repeat(3, minmax(0, 78px)); } }
 
 /* ---------- Start screen ---------- */
-#home { overflow: hidden; position: fixed; inset: 0; z-index: 5; background: var(--table); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+#home { overflow: hidden; overflow: clip; position: fixed; inset: 0; z-index: 5; background: var(--table); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 .poster { text-align: center; padding: max(7vh, 62px) 16px 0; }
 .poster h1 { width: min(100%, 600px); aspect-ratio: 146 / 20.7; margin: 0 auto 14px; } .poster h1 svg { display: block; width: 100%; fill: #574c45; }
 .poster p { font-size: 18px; color: var(--soft); }
 .poster .by { margin-top: 4px; font-weight: 750; color: var(--ink); }
 
 /* ---------- Beta ---------- */
-.ribbon { position: absolute; z-index: 2; right: -50px; top: calc(16px + env(safe-area-inset-top)); width: 170px; transform: rotate(45deg); text-align: center; background: #e6a038; font-weight: 800; font-size: 14px; line-height: 28px; pointer-events: none; box-shadow: 0 1px 4px #0003; }
-.beta { background: #e6a038; color: var(--ink); font: 800 13px/1 "Nunito Sans", sans-serif; padding: 5px 9px; border-radius: 5px; vertical-align: middle; }
-#table .beta { position: absolute; left: 8px; bottom: 4px; pointer-events: none; }
+.ribbon { position: absolute; z-index: 2; right: -50px; top: calc(16px + env(safe-area-inset-top)); width: 170px; transform: rotate(45deg); text-align: center; background: #e6a038; font-weight: 800; font-size: 14px; line-height: 28px; min-height: 0; padding: 0; border-radius: 0; color: var(--ink); box-shadow: 0 1px 4px #0003; }
+.beta { background: #e6a038; color: var(--ink); font: 800 13px/1 "Nunito Sans", sans-serif; padding: 5px 9px; border-radius: 5px; vertical-align: middle; min-height: 0; }
+button.beta { position: relative; } button.beta::after { content: ""; position: absolute; inset: -3px -8px -10px; }
+#table .beta { position: absolute; left: 8px; bottom: 4px; }
 /* The canvas is taken out of the layout: Safari's engine otherwise sizes the row by the picture and it covers the menu. */
 .scene { position: relative; overflow: hidden; }
 #hero { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -106,7 +110,7 @@ button:disabled { opacity: .38; cursor: default; }
 @media (orientation: landscape) and (max-height: 520px) { #home nav { gap: 6px; } #home nav button { min-height: 44px; } .poster { padding-bottom: 6px; } .poster p:not(.by) { display: none; } }
 
 /* ---------- Introduction ---------- */
-#intro { position: fixed; inset: 0; z-index: 6; overflow: hidden; background: var(--table); display: grid; gap: 10px; justify-items: center; grid-template-rows: minmax(0, 1fr) auto auto auto; padding: calc(8px + env(safe-area-inset-top)) 0 calc(16px + env(safe-area-inset-bottom)); }
+#intro { position: fixed; inset: 0; z-index: 6; overflow: hidden; overflow: clip; background: var(--table); display: grid; gap: 10px; justify-items: center; grid-template-rows: minmax(0, 1fr) auto auto auto; padding: calc(8px + env(safe-area-inset-top)) 0 calc(16px + env(safe-area-inset-bottom)); }
 #next { padding: 0 8px; }
 #skip { padding: 0 14px; font-size: 15px; font-weight: 500; color: var(--soft); }
 #intro .scene { width: 100%; margin-top: 40px; }
