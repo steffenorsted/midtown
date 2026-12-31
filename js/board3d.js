@@ -1,8 +1,8 @@
 // The table: a 3D copy of the printed board and the wooden pieces. It draws a game state and reports taps;
 // it knows nothing about turns or cards.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAPS } from './engine.js?v=0.3.0';
-import { ICONS, ICON_NAMES, LOGO } from './icons.js?v=0.3.0';
+import { MAPS } from './engine.js?v=0.4.0';
+import { ICONS, ICON_NAMES, LOGO } from './icons.js?v=0.4.0';
 
 export const PALETTES = {
   wood: { name: 'Painted wood', colors: ['#e6a038', '#26467a', '#8d469c', '#2b918c'], park: '#0f8463' },
@@ -170,7 +170,8 @@ export function createBoard(canvas, { onTap, onEdge, still = false, fixed = fals
   }
 
   let L, boardMesh, pieces = new Map(), marks = new THREE.Group(), marked = [], last = null;
-  scene.add(marks);
+  const traces = new THREE.Group(); let traced = new Set();
+  scene.add(marks, traces);
   setPalette(palette);
 
   function setMap(name) {
@@ -243,6 +244,28 @@ export function createBoard(canvas, { onTap, onEdge, still = false, fixed = fals
       m.position.set(x, top(c) + 0.012, z); m.renderOrder = 2; marks.add(m);
     }
     invalidate();
+  }
+  // Outlines on spaces the others changed. gone: a building was taken away there.
+  const rings = new Map();
+  function ring(col, gone) {
+    const key = col + gone;
+    if (!rings.has(key)) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+      if (gone) g.setLineDash([20, 13]);
+      for (const [c, w] of [['#fff', 20], [col, 11]]) { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(12, 12, 104, 104); }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      rings.set(key, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    }
+    return rings.get(key);
+  }
+  function trace(spots) {
+    traces.clear(); const now = new Set();
+    for (const { c, color, gone = false } of spots) {
+      const [x, z] = spot(c), m = new THREE.Mesh(geo.glow, ring(color, gone)), key = c + color + gone; now.add(key);
+      m.position.set(x, top(c) + 0.016, z); m.renderOrder = 3; traces.add(m);
+      if (!traced.has(key)) tween(260, 0, t => m.scale.setScalar(1.7 - 0.7 * t));   // closes in on the space, to catch the eye
+    }
+    traced = now; invalidate();
   }
   const top = i => !last ? 0 : last.own[i] >= 0 ? (last.h[i] === 2 ? SIDE : BLOCK_H) : last.ship[i] >= 0 ? 0.3 : last.park[i] ? PARK_H : 0;
 
@@ -373,5 +396,5 @@ export function createBoard(canvas, { onTap, onEdge, still = false, fixed = fals
     renderer.render(scene, camera);
     if (tweens.length) invalidate();
   }
-  return { draw, highlight, resize, screen, setPalette(p) { setPalette(p); for (const o of pieces.values()) scene.remove(o); pieces.clear(); if (last) draw(last); }, view, lookTo, facing, focus };
+  return { draw, highlight, trace, resize, screen, setPalette(p) { setPalette(p); for (const o of pieces.values()) scene.remove(o); pieces.clear(); if (last) draw(last); }, view, lookTo, facing, focus };
 }

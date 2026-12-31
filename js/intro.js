@@ -1,9 +1,9 @@
 // The introduction: six slides that show the rules happening on a real board.
-import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.3.0';
-import { ICON_NAMES } from './icons.js?v=0.3.0';
-import { icon, cardArt } from './cards.js?v=0.3.0';
-import { createBoard } from './board3d.js?v=0.3.0';
-import { createSide } from './side.js?v=0.3.0';
+import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.4.0';
+import { ICON_NAMES } from './icons.js?v=0.4.0';
+import { icon, cardArt } from './cards.js?v=0.4.0';
+import { createBoard } from './board3d.js?v=0.4.0';
+import { createSide } from './side.js?v=0.4.0';
 
 // Rows and columns on the half map. You are player 0, the rival is player 1.
 const at = (r, c) => r * 4 + c;
@@ -90,7 +90,7 @@ export function createIntro(root, { palette, done }) {
   q('#next').addEventListener('click', () => n === SLIDES.length - 1 ? close(true) : show(n + 1));
   q('#back').addEventListener('click', () => show(n - 1));
   q('#skip').addEventListener('click', () => close(false));
-  addEventListener('keydown', e => { if (root.hidden) return; if (e.key === 'ArrowRight' && n < SLIDES.length - 1) show(n + 1); if (e.key === 'ArrowLeft' && n) show(n - 1); if (e.key === 'Escape') close(false); });
+  addEventListener('keydown', e => { if (root.hidden || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowRight' && n < SLIDES.length - 1) show(n + 1); if (e.key === 'ArrowLeft' && n) show(n - 1); if (e.key === 'Escape') close(false); });
   let from = null;
   root.addEventListener('touchstart', e => { from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
   root.addEventListener('touchend', e => {

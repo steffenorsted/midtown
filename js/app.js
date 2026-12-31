@@ -1,14 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.3.0';
-import { think, LEVELS } from './bot.js?v=0.3.0';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.3.0';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.3.0';
-import { icon, cardArt } from './cards.js?v=0.3.0';
-import { createSide } from './side.js?v=0.3.0';
-import { createIntro } from './intro.js?v=0.3.0';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.3.0';
+import * as E from './engine.js?v=0.4.0';
+import { think, LEVELS } from './bot.js?v=0.4.0';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.0';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.0';
+import { icon, cardArt } from './cards.js?v=0.4.0';
+import { createSide } from './side.js?v=0.4.0';
+import { CHANGES } from './changes.js?v=0.4.0';
+import { createIntro } from './intro.js?v=0.4.0';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.0';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -50,13 +51,13 @@ const sit = () => commit(d => d.players.push({ id: me.id, name: me.name }));
 
 // ---------- Moves ----------
 function act(m) {
-  picked = -1;
+  picked = -1; trail.clear();
   const pair = doc.game.played.length === 0 && m.k !== undefined;
   commit(d => { if (m.t !== 'start' && !d.undo) d.undo = E.copy(d.game); E.play(d.game, m); });
   // Holding the other half of a pair: that card is the natural next one, often to flip the block just placed.
   if (pair && myTurn()) { const i = doc.game.hands[seat()].indexOf(m.k); if (i >= 0 && playable(m.k).length) { picked = i; if (!movesNow().length) flip(); renderHand(); } }
 }
-const finish = () => { picked = -1; commit(d => { d.undo = null; E.endTurn(d.game); }); };
+const finish = () => { picked = -1; trail.clear(); commit(d => { d.undo = null; E.endTurn(d.game); }); };
 const playable = k => E.actionsLeft(doc.game) ? E.movesFor(doc.game, k) : [];
 const kindOf = m => m.t === 'park' ? 'park' : 'build';
 const flip = () => { mode = mode === 'build' ? 'park' : 'build'; };
@@ -80,6 +81,9 @@ function driver() {
   const p = doc.players.find(x => !isBot(x) && (x.id === me.id || now - (seen.get(x.id) || 0) < 20000));
   return p?.id === me.id;
 }
+// What the others did since your last move: outlines on the board, and the move being made right now in words.
+const trail = new Map(); let doing = null;
+const deed = (m, d) => ({ start: 'places the first park', park: `places a park in ${d}`, block: `builds in ${d}`, tower: `makes a tower in ${d}`, ship: 'lands a spaceship', lift: 'sends a spaceship home', toss: 'swaps a card' })[m.t];
 let thinking = false, deal = 0; // deal: counts new games, so a computer move thought out for an old one is dropped
 async function drive() {
   if (thinking || !doc?.game || doc.game.phase === 'over' || !isBot(doc.players[doc.game.turn]) || !driver()) return;
@@ -87,14 +91,23 @@ async function drive() {
   try {
     const p = doc.players[doc.game.turn], start = doc, mine = deal; let rev = doc.rev;
     const same = () => doc && deal === mine && doc.room === start.room && doc.rev === rev && doc.by === (rev === start.rev ? start.by : me.id);
-    const [moves] = await Promise.all([think(E.copy(doc.game), p.bot || 'medium').catch(() => []), wait(850 * pace)]);
+    const [moves] = await Promise.all([think(E.copy(doc.game), p.bot || 'medium').catch(() => []), wait(600 * pace)]);
     for (const m of moves) {
       if (!same()) return;
+      // First the space and the plan, then the piece.
+      const by = doc.game.turn, map = E.mapOf(doc.game);
+      doing = { k: m.k, text: `${p.name} ${deed(m, m.c >= 0 ? E.CARD_NAMES[map.d[m.c]] : '')}${m.k === E.WILD && m.t !== 'toss' ? ' with a wild card' : ''}` };
+      if (m.c >= 0) { trail.delete(m.c); trail.set(m.c, { c: m.c, color: colors()[by] }); }
+      renderHand();
+      await wait(450 * pace);
+      if (!same()) return;
+      for (const c of E.victims(doc.game, m)) trail.set(c, { c, color: colors()[by], gone: true });
       commit(d => { d.undo = null; E.play(d.game, m); }); rev = doc.rev;
-      await wait((m.t === 'ship' || doc.game.last.fallen.length ? 1700 : 1050) * pace);
+      await wait((m.t === 'ship' || doc.game.last.fallen.length ? 1500 : 800) * pace);
     }
+    doing = null;
     if (same() && E.canEnd(doc.game)) commit(d => E.endTurn(d.game));
-  } finally { thinking = false; setTimeout(drive, 60); }
+  } finally { doing = null; thinking = false; setTimeout(drive, 60); }
 }
 setInterval(() => { if (doc?.game) { drive(); renderPlayers(); } }, 3000);
 
@@ -111,7 +124,8 @@ function renderPlayers() {
   $('game').classList.toggle('wide', g.n === 4);
   $('players').innerHTML = doc.players.map((p, i) => {
     const off = doc.room && !isBot(p) && i !== seat() && now - (seen.get(p.id) || started) > 25000;
-    return `<button class="player${g.turn === i && g.phase !== 'over' ? ' now' : ''}${off ? ' off' : ''}" style="--c:${c[i]};--on:${textOn(c[i])}" data-i="${i}" aria-label="${esc(nameOf(i))}: ${sc[i]} points, ${g.blocks[i]} blocks left">
+    const ufo = g.hands[i].includes(E.ALIEN);
+    return `<button class="player${ufo ? ' has-ufo' : ''}${g.turn === i && g.phase !== 'over' ? ' now' : ''}${off ? ' off' : ''}" style="--c:${c[i]};--on:${textOn(c[i])}" data-i="${i}" aria-label="${esc(nameOf(i))}: ${sc[i]} points, ${g.blocks[i]} blocks left${ufo ? ', holds an alien card' : ''}">${ufo ? icon('alien', 'class="ufo"') : ''}
       <span class="n">${g.holder === i ? FLAG : ''}${esc(nameOf(i))}</span><span class="s">${sc[i]}<span class="left">${BLOCK_ICON}${g.blocks[i]}</span></span></button>`;
   }).join('');
 }
@@ -146,7 +160,10 @@ function renderHand() {
   $('tools').innerHTML = !all.length ? '' : [['build', 'Build or flip'], ['park', `Park (${g.parks} left)`]].map(([m, t]) => `<button data-m="${m}" aria-pressed="${mode === m}" ${all.some(x => kindOf(x) === m) ? '' : 'disabled'}>${t}</button>`).join('');
   $('undo').disabled = !(mine && doc.undo); $('end').disabled = !(mine && E.canEnd(g));
   $('actions').style.visibility = mine && g.phase === 'play' ? '' : 'hidden';
-  $('status').textContent = statusText();
+  const plan = doing && g.turn !== s && g.phase !== 'over' ? doing : null;
+  if (plan) $('status').innerHTML = `${plan.k >= 0 && plan.k !== E.WILD ? icon(plan.k === E.ALIEN ? 'alien' : ICON_NAMES[plan.k]) : ''}${esc(plan.text)}`;
+  else $('status').textContent = statusText();
+  board.trace(picked < 0 ? [...trail.values()] : []);       // out of the way while you choose a space
   board.highlight(movesNow().map(m => ({ c: m.c, color: E.victims(g, m).some(v => g.own[v] !== s) ? '#d8262c' : m.t === 'park' || m.t === 'start' ? '#3f9a3a' : c[s] })));
 }
 let toastTimer;
@@ -269,7 +286,7 @@ function leave() {
   const room = doc?.room, last = doc && !doc.players.some(p => !isBot(p));
   setTimeout(home, room ? 250 : 0); if (last) save(room, null);
 }
-function home() { closeRoom(); doc = null; picked = -1; closeSheet(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); show('home'); }
+function home() { closeRoom(); doc = null; picked = -1; trail.clear(); doing = null; closeSheet(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); show('home'); }
 
 function lobby() {
   const c = colors(), first = doc.players.find(p => !isBot(p))?.id === me.id, inside = seat() >= 0;
@@ -304,7 +321,7 @@ function gameOver() {
     root.querySelector('#out').addEventListener('click', () => { save(doc.room || 'solo', null); home(); });
   });
 }
-function newGame() { deal++; picked = -1; commit(d => { d.players.forEach(p => { delete p.auto; }); d.undo = null; d.game = E.newGame(d.players.length); }); }
+function newGame() { deal++; picked = -1; trail.clear(); doing = null; commit(d => { d.players.forEach(p => { delete p.auto; }); d.undo = null; d.game = E.newGame(d.players.length); }); }
 function stopSheet() {
   if (!doc?.game) return;
   if (doc.game.phase === 'over') return gameOver();
@@ -326,12 +343,15 @@ function playerSheet(i) {
   });
 }
 function menuSheet() {
-  sheet('menu', `<h2>Midtown <span class="beta">Beta 0.3</span></h2><p>A game by Richard Hogan</p><button class="quiet" id="help">How to play</button><h3>Piece colours</h3>${picker('palette', Object.entries(PALETTES).map(([k, p]) => [k, p.name]), me.palette)}<h3>Sound</h3>${picker('sound', [[true, 'On'], [false, 'Off']], me.sound)}
+  sheet('menu', `<h2>Midtown <button class="beta" id="new" aria-label="Beta 0.4. See what is new">Beta 0.4</button></h2><p>A game by Richard Hogan</p><button class="quiet" id="help">How to play</button><h3>Piece colours</h3>${picker('palette', Object.entries(PALETTES).map(([k, p]) => [k, p.name]), me.palette)}<h3>Sound</h3>${picker('sound', [[true, 'On'], [false, 'Off']], me.sound)}
     ${doc?.room ? `<button class="quiet" id="invite">Copy the link to this table</button>` : ''}<button class="quiet" id="tostop">Restart or quit</button><button class="main" data-close>Keep playing</button>`, root => {
     onPick(root, (k, v) => { me[k] = k === 'sound' ? v === 'true' : v; save('me', me); if (k === 'palette' && PALETTES[v]) { board.setPalette(PALETTES[v]); hero.setPalette(PALETTES[v]); renderPlayers(); renderHand(); } });
-    root.querySelector('#help').addEventListener('click', rulesSheet); root.querySelector('#tostop').addEventListener('click', stopSheet);
+    root.querySelector('#help').addEventListener('click', rulesSheet); root.querySelector('#new').addEventListener('click', changesSheet); root.querySelector('#tostop').addEventListener('click', stopSheet);
     root.querySelector('#invite')?.addEventListener('click', async e => { try { await navigator.clipboard.writeText(link()); e.target.textContent = 'Link copied'; } catch { e.target.textContent = link(); } });
   });
+}
+function changesSheet() {
+  sheet('changes', `<h2>Changelog</h2>${CHANGES.map(([v, list]) => `<h3>Beta ${v}</h3><ul>${list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('')}<button class="main" data-close>Close</button>`);
 }
 function rulesSheet() {
   sheet('rules', `<h2>How to play</h2><p>Own the most valuable city when the game ends.</p>
@@ -373,7 +393,7 @@ $('hand').addEventListener('click', e => {
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; renderHand(); } });
 $('undo').addEventListener('click', () => { if (myTurn() && doc.undo) { picked = -1; commit(d => { d.game = E.copy(d.undo); d.undo = null; }); } });
 $('end').addEventListener('click', () => { if (myTurn() && E.canEnd(doc.game)) finish(); });
-$('menu').addEventListener('click', menuSheet); $('stop').addEventListener('click', stopSheet);
+$('menu').addEventListener('click', menuSheet); document.querySelectorAll('[data-changes]').forEach(b => b.addEventListener('click', changesSheet)); $('stop').addEventListener('click', stopSheet);
 $('players').addEventListener('click', e => { const b = e.target.closest('.player'); if (b) playerSheet(+b.dataset.i); });
 $('viewbtn').addEventListener('click', () => { above = !above; board.lookTo(above ? { yaw: Math.round(board.view.yaw / (Math.PI / 2)) * Math.PI / 2, pitch: 0.001, zoom: 1, x: 0, y: 0 } : { yaw: board.facing(), pitch: 0.5, zoom: 1, x: 0, y: 0 }); $('viewbtn').setAttribute('aria-label', above ? 'Look from the side' : 'Look from above'); });
 $('logo').innerHTML = `<svg viewBox="0 0 ${LOGO.w} ${LOGO.h}" aria-hidden="true"><path fill-rule="evenodd" d="${LOGO.d}"/></svg>`;
