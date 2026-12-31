@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.2';
-import { think, LEVELS } from './bot.js?v=0.4.2';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.2';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.2';
-import { icon, cardArt } from './cards.js?v=0.4.2';
-import { createSide } from './side.js?v=0.4.2';
-import { CHANGES } from './changes.js?v=0.4.2';
-import { createIntro } from './intro.js?v=0.4.2';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.2';
+import * as E from './engine.js?v=0.4.3';
+import { think, LEVELS } from './bot.js?v=0.4.3';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.3';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.3';
+import { icon, cardArt } from './cards.js?v=0.4.3';
+import { createSide } from './side.js?v=0.4.3';
+import { CHANGES } from './changes.js?v=0.4.3';
+import { createIntro } from './intro.js?v=0.4.3';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.3';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
