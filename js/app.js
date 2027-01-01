@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.4';
-import { think, LEVELS } from './bot.js?v=0.4.4';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.4';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.4';
-import { icon, cardArt } from './cards.js?v=0.4.4';
-import { createSide } from './side.js?v=0.4.4';
-import { CHANGES } from './changes.js?v=0.4.4';
-import { createIntro } from './intro.js?v=0.4.4';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.4';
+import * as E from './engine.js?v=0.4.5';
+import { think, LEVELS } from './bot.js?v=0.4.5';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.5';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.5';
+import { icon, cardArt } from './cards.js?v=0.4.5';
+import { createSide } from './side.js?v=0.4.5';
+import { CHANGES } from './changes.js?v=0.4.5';
+import { createIntro } from './intro.js?v=0.4.5';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.5';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -27,7 +27,7 @@ save('me', me);
 const pace = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('fast') ? 0.04 : 1;
 
 let doc = null, net = null, online = false, wantSeat = false;
-let picked = -1, mode = 'build', board, hero, intro, above = false;
+let picked = -1, mode = 'build', parkChosen = false, board, hero, intro, above = false;
 const seen = new Map();                       // player id -> when we last heard from them
 const colors = () => PALETTES[me.palette]?.colors || PALETTES.wood.colors;
 const seat = () => doc ? doc.players.findIndex(p => p.id === me.id) : -1;
@@ -55,12 +55,13 @@ function act(m) {
   const pair = doc.game.played.length === 0 && m.k !== undefined;
   commit(d => { if (m.t !== 'start' && !d.undo) d.undo = E.copy(d.game); E.play(d.game, m); });
   // Holding the other half of a pair: that card is the natural next one, often to flip the block just placed.
-  if (pair && myTurn()) { const i = doc.game.hands[seat()].indexOf(m.k); if (i >= 0 && playable(m.k).length) { picked = i; if (!movesNow().length) flip(); renderHand(); } }
+  if (pair && myTurn()) { const i = doc.game.hands[seat()].indexOf(m.k); if (i >= 0 && playable(m.k).length) { picked = i; startMode(); renderHand(); } }
 }
 const finish = () => { picked = -1; trail.clear(); commit(d => { d.undo = null; E.endTurn(d.game); }); };
 const playable = k => E.actionsLeft(doc.game) ? E.movesFor(doc.game, k) : [];
 const kindOf = m => m.t === 'park' ? 'park' : 'build';
-const flip = () => { mode = mode === 'build' ? 'park' : 'build'; };
+// Every card starts out as a building. Only a card that can't build anywhere starts as a park.
+function startMode() { mode = 'build'; parkChosen = false; if (!movesNow().length) mode = 'park'; }
 function movesNow() {
   if (!myTurn()) return [];
   if (doc.game.phase === 'park') return E.legalMoves(doc.game);
@@ -70,6 +71,7 @@ function movesNow() {
 }
 function tapped(c) {
   const m = c === null ? null : movesNow().find(x => x.c === c);
+  if (m?.t === 'park' && !parkChosen) return parkSheet(m);
   if (m) return act(m);
   if (myTurn() && picked < 0 && doc.game.phase === 'play' && E.actionsLeft(doc.game)) toast('Pick a card first');
 }
@@ -327,6 +329,12 @@ function gameOver() {
   });
 }
 function newGame() { deal++; picked = -1; trail.clear(); doing = null; commit(d => { d.players.forEach(p => { delete p.auto; }); d.undo = null; d.game = E.newGame(d.players.length); }); }
+// Asked when the game, not the player, switched the card to a park.
+function parkSheet(m) {
+  sheet('park', `<h2>Place another park?</h2><p>Are you sure? Your ${E.CARD_NAMES[m.k]} card can't build or flip anything right now, so it can only place a park.</p>
+    <button class="main" id="place">Place the park</button><button class="quiet" data-close>Not now</button>`, root =>
+    root.querySelector('#place').addEventListener('click', () => { closeSheet(); if (movesNow().some(x => x.t === 'park' && x.c === m.c)) act(m); }));
+}
 function stopSheet() {
   if (!doc?.game) return;
   if (doc.game.phase === 'over') return gameOver();
@@ -392,10 +400,10 @@ $('hand').addEventListener('click', e => {
   const i = +b.dataset.i, k = doc.game.hands[seat()][i];
   if (E.legalMoves(doc.game)[0]?.t === 'toss') return act({ t: 'toss', k });
   picked = picked === i ? -1 : i;
-  if (picked >= 0 && k !== E.ALIEN) { mode = 'build'; if (!movesNow().length) flip(); }
+  if (picked >= 0 && k !== E.ALIEN) startMode();
   renderHand();
 });
-$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; renderHand(); } });
+$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; parkChosen = mode === 'park'; renderHand(); } });
 $('undo').addEventListener('click', () => { if (myTurn() && doc.undo) { picked = -1; commit(d => { d.game = E.copy(d.undo); d.undo = null; }); } });
 $('end').addEventListener('click', () => { if (myTurn() && E.canEnd(doc.game)) finish(); });
 $('menu').addEventListener('click', menuSheet); document.querySelectorAll('[data-changes]').forEach(b => b.addEventListener('click', changesSheet)); $('stop').addEventListener('click', stopSheet);
