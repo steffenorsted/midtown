@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.8';
-import { think, LEVELS } from './bot.js?v=0.4.8';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.8';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.8';
-import { icon, cardArt } from './cards.js?v=0.4.8';
-import { createSide } from './side.js?v=0.4.8';
-import { CHANGES } from './changes.js?v=0.4.8';
-import { createIntro } from './intro.js?v=0.4.8';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.8';
+import * as E from './engine.js?v=0.4.9';
+import { think, LEVELS } from './bot.js?v=0.4.9';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.9';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.9';
+import { icon, cardArt } from './cards.js?v=0.4.9';
+import { createSide } from './side.js?v=0.4.9';
+import { CHANGES } from './changes.js?v=0.4.9';
+import { createIntro } from './intro.js?v=0.4.9';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.9';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -242,7 +242,7 @@ const onPick = (root, fn) => root.querySelectorAll('[data-pick]').forEach(p => p
 const BOT_NAMES = ['Ada', 'Hugo', 'Vera'];
 function soloSheet() {
   const o = load('setup') || { n: 1, level: 'medium' };
-  sheet('solo', `<h2>Against the computer</h2><h3>Opponents</h3>${picker('n', [[1, '1'], [2, '2'], [3, '3']], o.n)}<h3>How good are they?</h3>${picker('level', Object.entries(LEVELS), o.level)}<button class="main" id="go">Start game</button>`, root => {
+  sheet('solo', `<h2>Against the computer</h2><h3>Opponents</h3>${picker('n', [[1, '1'], [2, '2'], [3, '3']], o.n)}<h3>How good are they?</h3>${picker('level', Object.entries(LEVELS), o.level)}<button class="main with-icon" id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v7.5h-6.5V19H5z"/></svg>Start game</button>`, root => {
     onPick(root, (k, v) => { o[k] = k === 'n' ? +v : v; });
     root.querySelector('#go').addEventListener('click', () => {
       save('setup', o); closeRoom();
