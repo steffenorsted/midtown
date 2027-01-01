@@ -1,15 +1,16 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.10';
-import { think, LEVELS } from './bot.js?v=0.4.10';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.10';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.10';
-import { icon, cardArt } from './cards.js?v=0.4.10';
-import { createSide } from './side.js?v=0.4.10';
-import { CHANGES } from './changes.js?v=0.4.10';
-import { createIntro } from './intro.js?v=0.4.10';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.10';
+import * as E from './engine.js?v=0.4.11';
+import { think, LEVELS } from './bot.js?v=0.4.11';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.11';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.11';
+import { icon, cardArt } from './cards.js?v=0.4.11';
+import { createSide } from './side.js?v=0.4.11';
+import { scoreGraph, bindGraph } from './graph.js?v=0.4.11';
+import { CHANGES } from './changes.js?v=0.4.11';
+import { createIntro } from './intro.js?v=0.4.11';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.11';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -320,8 +321,10 @@ function gameOver() {
   if (doc?.game?.phase !== 'over') return;
   const g = doc.game, sc = E.scores(g), win = E.winners(g), c = colors(), s = seat();
   const title = win.length > 1 ? `${list(win.map(nameOf))} share the win` : win[0] === s ? 'You are the master of Midtown' : `${doc.players[win[0]].name} wins`;
-  sheet('over', `<h2>${esc(title)}</h2><div>${sc.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => `<div class="seat" style="--c:${c[i]}"><i></i><span>${esc(nameOf(i))}</span><b>${v}</b></div>`).join('')}</div>
+  const names = doc.players.map((_, i) => nameOf(i)), graph = g.hist?.length ? scoreGraph(g.hist, names, c, esc) : null;
+  sheet('over', `<h2>${esc(title)}</h2><div>${sc.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => `<div class="seat" style="--c:${c[i]}"><i></i><span>${esc(nameOf(i))}</span><b>${v}</b></div>`).join('')}</div>${graph ? graph.html : ''}
     ${s >= 0 ? '<button class="main" id="again">Play again</button>' : ''}<button class="quiet" data-close>Look at the board</button><button class="quiet" id="out">Back to start</button>`, root => {
+    if (graph) bindGraph(root, graph, g.hist, names, c, esc);
     root.querySelector('#again')?.addEventListener('click', () => { closeSheet(); newGame(); });
     root.querySelector('#out').addEventListener('click', () => { save(doc.room || 'solo', null); home(); });
   });
