@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.3';
-import { think, LEVELS } from './bot.js?v=0.4.3';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.3';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.3';
-import { icon, cardArt } from './cards.js?v=0.4.3';
-import { createSide } from './side.js?v=0.4.3';
-import { CHANGES } from './changes.js?v=0.4.3';
-import { createIntro } from './intro.js?v=0.4.3';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.3';
+import * as E from './engine.js?v=0.4.4';
+import { think, LEVELS } from './bot.js?v=0.4.4';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.4';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.4';
+import { icon, cardArt } from './cards.js?v=0.4.4';
+import { createSide } from './side.js?v=0.4.4';
+import { CHANGES } from './changes.js?v=0.4.4';
+import { createIntro } from './intro.js?v=0.4.4';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.4';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -173,7 +173,7 @@ function float(c, text, color) {
   $('floats').append(b); setTimeout(() => b.remove(), 1600);
 }
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
-function announce(l) {
+function announce(l, old) {
   const g = doc.game, pts = E.mapOf(g).points, c = colors(), who = nameOf(l.by), mine = l.by === seat();
   if (l.t === 'block' || l.t === 'tower') { float(l.c, '+' + pts[l.c], c[l.by]); sound('wood'); }
   if (l.t === 'park' || l.t === 'start') sound('tile');
@@ -185,7 +185,12 @@ function announce(l) {
     toast(l.t === 'ship' ? `Alien invasion! ${who} hit ${mine ? hit.replace('you', 'yourself') : hit}` : `${who} demolished ${l.fallen.length > 1 ? l.fallen.length + ' buildings' : 'a building'} of ${mine ? hit : hit.replace('you', 'yours')}`);
   } else if (l.t === 'toss') toast(`${who} had no card that fits and swapped one`);
   else if (l.t === 'lift') toast(`${who} sent a spaceship home`);
-  else if (l.t === 'end' && g.turn === seat() && g.phase === 'play') toast(g.holder >= 0 ? 'Your last turn' : 'Your turn');
+  else if (l.t === 'end' && g.phase === 'play') {
+    // The UFO comes straight back when the new cards hold another one, which looks like a mistake unless it is said.
+    const again = old.played.includes(E.ALIEN) && g.hands[l.by].includes(E.ALIEN) ? `${who} drew another UFO card` : '';
+    const turn = g.turn === seat() ? (g.holder >= 0 ? 'Your last turn' : 'Your turn') : '';
+    if (again || turn) toast([again, turn].filter(Boolean).join('. '));
+  }
 }
 let overTimer;
 function render(before) {
@@ -197,7 +202,7 @@ function render(before) {
   if (old && (old.turn !== doc.game.turn || !myTurn())) picked = -1;
   board.draw(doc.game, { animate: !fresh });
   const l = doc.game.last;
-  if (!fresh && l && JSON.stringify(l) + doc.game.turns !== JSON.stringify(old.last) + old.turns && doc.rev === before.rev + 1) announce(l);
+  if (!fresh && l && JSON.stringify(l) + doc.game.turns !== JSON.stringify(old.last) + old.turns && doc.rev === before.rev + 1) announce(l, old);
   if (!fresh && old.holder < 0 && doc.game.holder >= 0 && doc.game.phase !== 'over') setTimeout(() => toast(`${nameOf(doc.game.holder)} placed ${doc.game.holder === seat() ? 'your' : 'their'} last block. Final round!`), 1200);
   renderPlayers(); renderHand();
   clearTimeout(overTimer);

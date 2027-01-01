@@ -1,9 +1,9 @@
 // The introduction: six slides that show the rules happening on a real board.
-import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.4.3';
-import { ICON_NAMES } from './icons.js?v=0.4.3';
-import { icon, cardArt } from './cards.js?v=0.4.3';
-import { createBoard } from './board3d.js?v=0.4.3';
-import { createSide } from './side.js?v=0.4.3';
+import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.4.4';
+import { ICON_NAMES } from './icons.js?v=0.4.4';
+import { icon, cardArt } from './cards.js?v=0.4.4';
+import { createBoard } from './board3d.js?v=0.4.4';
+import { createSide } from './side.js?v=0.4.4';
 
 // Rows and columns on the half map. You are player 0, the rival is player 1.
 const at = (r, c) => r * 4 + c;

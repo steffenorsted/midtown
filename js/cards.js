@@ -1,6 +1,6 @@
 // The printed cards and symbols, as SVG.
-import { WILD, ALIEN } from './engine.js?v=0.4.3';
-import { ICONS, ICON_NAMES, CARD_FRAME } from './icons.js?v=0.4.3';
+import { WILD, ALIEN } from './engine.js?v=0.4.4';
+import { ICONS, ICON_NAMES, CARD_FRAME } from './icons.js?v=0.4.4';
 
 export const icon = (name, attrs = '') => { const i = ICONS[name]; return `<svg viewBox="-1 -1 ${i.w + 2} ${i.h + 2}" ${attrs}><path d="${i.d}"/></svg>`; };
 const at = (name, x, y, s, turned) => { const i = ICONS[name]; return `<path d="${i.d}" transform="translate(${x} ${y})${turned ? ' rotate(180)' : ''} scale(${s}) translate(${-i.w / 2} ${-i.h / 2})"/>`; };
