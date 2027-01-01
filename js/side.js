@@ -1,6 +1,6 @@
 // The dark line that follows the board's cut edge from the top of the screen to the bottom, on top of everything,
 // and the side of the screen beyond it, with the district symbols barely visible in the background.
-import { ICONS, ICON_NAMES } from './icons.js?v=0.4.5';
+import { ICONS, ICON_NAMES } from './icons.js?v=0.4.6';
 
 // The symbols lie scattered in different sizes and turns, the same way every time. The scatter repeats after W x H.
 const W = 1100, H = 1000;
