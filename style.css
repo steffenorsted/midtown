@@ -174,3 +174,13 @@ input { font: inherit; font-size: 17px; min-height: 48px; width: 100%; padding: 
 @media (max-width: 379px) { .wide .player .left svg { display: none; } }
 #restart + p, #quit + p { margin-top: -8px; }
 @media (max-height: 420px) { #sheetbody { gap: 11px; padding-block: 16px 14px; } }
+
+/* The graph after a game */
+.graph svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; }
+.graph svg:focus { outline: none; } .graph svg:focus-visible { outline: 3px solid #e6a038; outline-offset: 2px; border-radius: 4px; }
+.graph text { font-size: 11px; fill: #6b5e55; font-variant-numeric: tabular-nums; } .graph .name { font-size: 12px; font-weight: 700; fill: var(--ink); }
+.graph .grid { stroke: #e6dfd5; stroke-width: 1; fill: none; } .graph .cross { stroke: #6b5e55; stroke-width: 1; }
+.graph .line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .graph circle { fill: var(--c); stroke: #fbfaf6; stroke-width: 1; }
+.reading { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 1.5em; font-size: 14px; font-weight: 600; } .reading i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 5px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 480px) { .reading.tight { font-size: 12px; gap: 2px 7px; min-height: 1.75em; } .tight i { width: 8px; height: 8px; margin-right: 3px; } }

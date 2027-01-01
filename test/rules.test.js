@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, widen, play, endTurn, movesFor, legalMoves, actionsLeft, canEnd, victims, scores, MAPS, DECK, WILD, ALIEN } from '../js/engine.js';
+import { copy, newGame, widen, play, endTurn, movesFor, legalMoves, actionsLeft, canEnd, victims, scores, MAPS, DECK, WILD, ALIEN } from '../js/engine.js';
 
 // A 3-player game on the full map, at player 0's turn, with an empty board and one park at row 3, column 3.
 const at = (r, c) => r * 8 + c;
@@ -117,4 +117,16 @@ test('random games keep every piece and card accounted for, and end', () => {
       assert.equal(s.parks + s.park.filter(Boolean).length, 15);
     }
   }
+});
+
+test('the points are kept after each round, and a copy does not change the original', () => {
+  const s = newGame(3); s.phase = 'play';
+  s.own[0] = s.first; s.h[0] = 1;
+  const t = copy(s);
+  for (let i = 0; i < 6; i++) endTurn(t);
+  assert.equal(t.hist.length, 2); assert.equal(s.hist.length, 0);
+  assert.deepEqual(t.hist[1], scores(t));
+  endTurn(t); assert.equal(t.hist.length, 2);
+  t.holder = (t.turn + 1) % 3; endTurn(t);                    // over in the middle of a round
+  assert.equal(t.phase, 'over'); assert.equal(t.hist.length, 3);
 });

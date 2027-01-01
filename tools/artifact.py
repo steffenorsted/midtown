@@ -3,7 +3,7 @@ Artifacts serve the files without version tags in the addresses, and have their 
 import pathlib, re, shutil, sys
 
 root, out = pathlib.Path(__file__).resolve().parent.parent, pathlib.Path(sys.argv[1])
-FILES = ['style.css', 'js/app.js', 'js/engine.js', 'js/bot.js', 'js/board3d.js', 'js/cards.js', 'js/changes.js', 'js/icons.js', 'js/intro.js', 'js/net.js', 'js/side.js',
+FILES = ['style.css', 'js/app.js', 'js/engine.js', 'js/bot.js', 'js/board3d.js', 'js/cards.js', 'js/changes.js', 'js/graph.js', 'js/icons.js', 'js/intro.js', 'js/net.js', 'js/side.js',
          'vendor/three.module.min.js', 'vendor/three.core.min.js', *(f'fonts/{f.name}' for f in (root / 'fonts').iterdir())]
 for name in FILES:
     to = out / name; to.parent.mkdir(parents=True, exist_ok=True)

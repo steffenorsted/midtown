@@ -52,6 +52,7 @@ export function newGame(n, rnd = Math.random) {
     blocks: Array(n).fill(n === 4 ? 10 : 12), parks: PARK_TILES,
     deck, disc: [], hands: Array.from({ length: n }, () => []),
     first: Math.floor(rnd() * n), played: [], wildIn: -1, holder: -1, idle: 0, turns: 0, last: null,
+    hist: [],                                                      // everyone's points after each round
   };
   s.turn = s.first;
   return s;
@@ -162,6 +163,7 @@ export function endTurn(s, rnd = Math.random) {
   s.played = []; s.wildIn = -1; s.turns++;
   s.turn = (s.turn + 1) % s.n;
   if (s.turn === s.holder || s.idle >= s.n * 2) s.phase = 'over';
+  if (s.hist && (s.turns % s.n === 0 || s.phase === 'over')) s.hist = [...s.hist, scores(s)];   // a new list, since copies share the old one
   return s;
 }
 export function winners(s) {
