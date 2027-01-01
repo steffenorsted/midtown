@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.9';
-import { think, LEVELS } from './bot.js?v=0.4.9';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.9';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.9';
-import { icon, cardArt } from './cards.js?v=0.4.9';
-import { createSide } from './side.js?v=0.4.9';
-import { CHANGES } from './changes.js?v=0.4.9';
-import { createIntro } from './intro.js?v=0.4.9';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.9';
+import * as E from './engine.js?v=0.4.10';
+import { think, LEVELS } from './bot.js?v=0.4.10';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.10';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.10';
+import { icon, cardArt } from './cards.js?v=0.4.10';
+import { createSide } from './side.js?v=0.4.10';
+import { CHANGES } from './changes.js?v=0.4.10';
+import { createIntro } from './intro.js?v=0.4.10';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.10';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -377,12 +377,12 @@ async function show(name) {
   if (!game && !heroReady) { heroReady = true; heroCity(); }
 }
 const resumable = () => { const d = load('solo'); return d?.v === SAVE && d.game && d.game.phase !== 'over' ? { ...d, game: E.widen(d.game), undo: E.widen(d.undo) } : null; };
-// The start screen shows a finished-looking city, played by the computer's own rules.
+// The start screen shows a finished-looking city that the rules allow: every building is near a park and none is enclosed.
 function heroCity() {
   const s = E.newGame(4); s.phase = 'play';
   const put = (r, c, o, h = 1) => { s.own[r * 8 + c] = o; s.h[r * 8 + c] = h; };
-  for (const [r, c] of [[1, 2], [2, 6], [3, 1], [4, 5], [6, 0], [6, 3], [5, 7]]) s.park[r * 8 + c] = 1;
-  [[0, 2, 2], [0, 6, 0, 2], [1, 4, 3], [1, 7, 1, 2], [2, 1, 1], [2, 2, 2, 2], [2, 3, 3, 2], [2, 5, 2], [3, 0, 1], [3, 5, 3, 2], [3, 6, 2, 2], [3, 4, 0], [4, 1, 0], [4, 4, 2], [4, 7, 0, 2], [5, 2, 3], [5, 5, 1, 2], [5, 6, 0, 2], [6, 1, 3], [7, 1, 2, 2], [7, 3, 0, 2], [7, 6, 3, 2], [7, 7, 3], [6, 2, 1]].forEach(a => put(...a));
+  for (const [r, c] of [[1, 2], [2, 6], [3, 1], [4, 5], [6, 0], [6, 3], [6, 6]]) s.park[r * 8 + c] = 1;
+  [[0, 2, 2], [0, 6, 0, 2], [1, 4, 3], [1, 7, 1, 2], [2, 1, 1], [2, 2, 2, 2], [2, 3, 3, 2], [2, 5, 2], [3, 0, 1], [3, 5, 3, 2], [3, 6, 2, 2], [3, 4, 0], [4, 1, 0], [4, 4, 2], [4, 7, 0, 2], [5, 2, 3], [5, 5, 1, 2], [5, 6, 0, 2], [6, 1, 0], [7, 1, 2, 2], [7, 3, 0, 2], [7, 6, 3, 2], [7, 7, 3], [6, 2, 1]].forEach(a => put(...a));
   s.ship[3 * 8 + 1] = 1; s.ship[6 * 8 + 3] = 2;
   hero.view.yaw = 0.72; hero.view.pitch = 0.98; hero.view.zoom = innerWidth < innerHeight ? 1.32 : 1.1; hero.draw(s); hero.resize();
 }
