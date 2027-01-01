@@ -1,15 +1,15 @@
 // The screens, the hand of cards, and who gets to do what. The table is one document:
 //   { room, rev, by, players: [{ id, name, bot, auto }], game, undo }
 // Every change makes a new revision, saves it on this phone and, in a room, sends it to the others.
-import * as E from './engine.js?v=0.4.4';
-import { think, LEVELS } from './bot.js?v=0.4.4';
-import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.4';
-import { ICON_NAMES, LOGO } from './icons.js?v=0.4.4';
-import { icon, cardArt } from './cards.js?v=0.4.4';
-import { createSide } from './side.js?v=0.4.4';
-import { CHANGES } from './changes.js?v=0.4.4';
-import { createIntro } from './intro.js?v=0.4.4';
-import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.4';
+import * as E from './engine.js?v=0.4.6';
+import { think, LEVELS } from './bot.js?v=0.4.6';
+import { createBoard, PALETTES, COLOR_NAMES } from './board3d.js?v=0.4.6';
+import { ICON_NAMES, LOGO } from './icons.js?v=0.4.6';
+import { icon, cardArt } from './cards.js?v=0.4.6';
+import { createSide } from './side.js?v=0.4.6';
+import { CHANGES } from './changes.js?v=0.4.6';
+import { createIntro } from './intro.js?v=0.4.6';
+import { openRoom, newCode, cleanCode, newer } from './net.js?v=0.4.6';
 
 // The beta is one player against the computer. Set this to true to bring back tables for friends.
 const FRIENDS = false;
@@ -55,12 +55,11 @@ function act(m) {
   const pair = doc.game.played.length === 0 && m.k !== undefined;
   commit(d => { if (m.t !== 'start' && !d.undo) d.undo = E.copy(d.game); E.play(d.game, m); });
   // Holding the other half of a pair: that card is the natural next one, often to flip the block just placed.
-  if (pair && myTurn()) { const i = doc.game.hands[seat()].indexOf(m.k); if (i >= 0 && playable(m.k).length) { picked = i; if (!movesNow().length) flip(); renderHand(); } }
+  if (pair && myTurn()) { const i = doc.game.hands[seat()].indexOf(m.k); if (i >= 0 && playable(m.k).length) { picked = i; mode = 'build'; renderHand(); } }
 }
 const finish = () => { picked = -1; trail.clear(); commit(d => { d.undo = null; E.endTurn(d.game); }); };
 const playable = k => E.actionsLeft(doc.game) ? E.movesFor(doc.game, k) : [];
 const kindOf = m => m.t === 'park' ? 'park' : 'build';
-const flip = () => { mode = mode === 'build' ? 'park' : 'build'; };
 function movesNow() {
   if (!myTurn()) return [];
   if (doc.game.phase === 'park') return E.legalMoves(doc.game);
@@ -144,6 +143,7 @@ function statusText() {
   if (picked >= 0) {
     const k = hand[picked], only = k === E.WILD ? g.wildIn : k, where = only < 0 ? 'any district' : 'the ' + E.CARD_NAMES[only] + ' district';
     if (k === E.ALIEN) return playable(k).some(m => m.t === 'ship') ? 'Land on a space or park, or tap a ship to remove it' : 'Tap a ship to remove it';
+    if (mode === 'build' && !movesNow().length) return 'Nothing to build. Tap Park instead';
     return mode === 'park' ? `Place a park in ${where}` : `Build in ${where}`;
   }
   if (!g.played.length) return left === 3 ? 'You have a pair. Play all 3 cards' : 'Your turn. Play 2 of your 3 cards';
@@ -157,7 +157,7 @@ function renderHand() {
   $('hand').innerHTML = hand.map((k, i) => `<button class="card${i === picked ? ' on' : ''}" data-i="${i}" ${mine && (toss || playable(k).length) ? '' : 'disabled'} aria-pressed="${i === picked}">${cardArt(k)}<span class="label">${E.CARD_NAMES[k]}</span></button>`).join('')
     || '<span class="card back"></span>'.repeat(3);                 // not dealt yet; holds the space so the board stays put
   const k = picked >= 0 ? hand[picked] : -1, all = mine && k >= 0 && k !== E.ALIEN ? playable(k) : [];
-  $('tools').innerHTML = !all.length ? '' : [['build', 'Build or flip'], ['park', `Park (${g.parks} left)`]].map(([m, t]) => `<button data-m="${m}" aria-pressed="${mode === m}" ${all.some(x => kindOf(x) === m) ? '' : 'disabled'}>${t}</button>`).join('');
+  $('tools').innerHTML = !all.length ? '' : [['build', 'Build or flip'], ['park', `Park (${g.parks} left)`]].map(([m, t]) => `<button data-m="${m}" aria-pressed="${mode === m}" ${mode === m || all.some(x => kindOf(x) === m) ? '' : 'disabled'}>${t}</button>`).join('');
   $('undo').disabled = !(mine && doc.undo); $('end').disabled = !(mine && E.canEnd(g));
   $('actions').style.visibility = mine && g.phase === 'play' ? '' : 'hidden';
   const plan = doing && g.turn !== s && g.phase !== 'over' ? doing : null;
@@ -392,7 +392,7 @@ $('hand').addEventListener('click', e => {
   const i = +b.dataset.i, k = doc.game.hands[seat()][i];
   if (E.legalMoves(doc.game)[0]?.t === 'toss') return act({ t: 'toss', k });
   picked = picked === i ? -1 : i;
-  if (picked >= 0 && k !== E.ALIEN) { mode = 'build'; if (!movesNow().length) flip(); }
+  mode = 'build';                                  // always, so a park is never placed by mistake
   renderHand();
 });
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; renderHand(); } });
