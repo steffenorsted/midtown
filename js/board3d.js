@@ -1,8 +1,8 @@
 // The table: a 3D copy of the printed board and the wooden pieces. It draws a game state and reports taps;
 // it knows nothing about turns or cards.
 import * as THREE from '../vendor/three.module.min.js';
-import { MAPS } from './engine.js?v=0.4.7';
-import { ICONS, ICON_NAMES, LOGO } from './icons.js?v=0.4.7';
+import { MAPS } from './engine.js?v=0.4.8';
+import { ICONS, ICON_NAMES, LOGO } from './icons.js?v=0.4.8';
 
 export const PALETTES = {
   wood: { name: 'Painted wood', colors: ['#e6a038', '#26467a', '#8d469c', '#2b918c'], park: '#0f8463' },
