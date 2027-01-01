@@ -1,9 +1,9 @@
 // The introduction: six slides that show the rules happening on a real board.
-import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.4.6';
-import { ICON_NAMES } from './icons.js?v=0.4.6';
-import { icon, cardArt } from './cards.js?v=0.4.6';
-import { createBoard } from './board3d.js?v=0.4.6';
-import { createSide } from './side.js?v=0.4.6';
+import { DISTRICTS, MAPS, WILD } from './engine.js?v=0.4.10';
+import { ICON_NAMES } from './icons.js?v=0.4.10';
+import { icon, cardArt } from './cards.js?v=0.4.10';
+import { createBoard } from './board3d.js?v=0.4.10';
+import { createSide } from './side.js?v=0.4.10';
 
 // Rows and columns on the half map. You are player 0, the rival is player 1.
 const at = (r, c) => r * 4 + c;
@@ -16,13 +16,13 @@ function scene(parks, pieces = [], ships = []) {
   return s;
 }
 const P = [[3, 1]], near = MAPS.half.hood[at(3, 1)];
-const CITY = [[0, 1, 1], [1, 0, 0], [1, 2, 0, 2], [2, 1, 1, 2], [2, 2, 1], [2, 3, 0], [3, 0, 0, 2], [3, 3, 1, 2], [4, 1, 0], [4, 2, 0, 2], [5, 0, 1], [5, 3, 0], [6, 2, 1, 2], [6, 1, 0], [7, 3, 0, 2]];
+const CITY = [[0, 1, 1], [1, 0, 0], [1, 2, 0, 2], [2, 1, 1, 2], [2, 2, 1], [2, 3, 1], [3, 0, 0, 2], [3, 3, 1, 2], [4, 1, 0], [4, 2, 0, 2], [5, 0, 1], [5, 3, 0], [6, 2, 1, 2], [6, 1, 0], [7, 3, 0, 2]];
 const RIVAL = [2, 1, 1], BEFORE = [[2, 0, 0], RIVAL, [3, 2, 1, 2], [4, 1, 1], [3, 0, 0], [4, 2, 0, 2]];
 
 // frames: what the board shows, one after the other. rest: the frame to stay on when motion is turned off.
 const SLIDES = [
   { title: 'Build the best city', text: 'Place blocks and towers in four districts, each worth different points. When someone places their last block, everyone else gets one more turn. Then the most points wins.',
-    frames: [scene([[3, 1], [1, 3], [5, 2]], CITY, [[5, 2, 1]])], overlay: () => `<div class="symbols">${DISTRICTS.map((d, i) => `<div>${icon(ICON_NAMES[i])}<b>${d.name}</b>${d.points} points</div>`).join('')}</div>` },
+    frames: [scene([[3, 1], [1, 1], [1, 3], [5, 2], [6, 3]], CITY, [[5, 2, 1]])], overlay: () => `<div class="symbols">${DISTRICTS.map((d, i) => `<div>${icon(ICON_NAMES[i])}<b>${d.name}</b>${d.points} points</div>`).join('')}</div>` },
   { title: 'Your cards decide where', text: 'You hold three cards, and each one builds in the district it shows. If all three differ, you play two. If you have a pair, you play all three. A wild card fits any district.',
     overlay: () => [[[3, 2, WILD], 2, 'All different: play two'], [[1, 1, 0], 3, 'A pair: play all three']].map(([hand, n, label]) => `<div class="deal"><div>${hand.map((k, i) => `<span class="card${i < n ? ' on' : ' rest'}">${cardArt(k)}</span>`).join('')}</div><b>${label}</b></div>`).join('') },
   { title: 'Stay close to a park', text: 'You can only build within two spaces of a park. Parks score nothing, and everyone shares them. Any district card can also place a new park.',
